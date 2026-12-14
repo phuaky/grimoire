@@ -1,0 +1,12 @@
+{
+  "week": "2026-W50",
+  "date": "2026-12-13",
+  "promptId": "prose-to-code-ablation-audit",
+  "tweetId": "2128595523787431957",
+  "title": "Agent-Facing Prose to Executable Code + Blinded Ablation Eval",
+  "source": "@poteto",
+  "sourceUrl": "https://x.com/poteto/status/2128595523787431957",
+  "why": "60.5K bookmarks (2.51x bookmark-to-like ratio) — turns enforceable AGENTS.md/skill prose into lints, types, and tests, then runs a blinded 3-replicate A/B/C ablation eval to delete every remaining doc that fails a pre-registered prune rule.",
+  "engagementLabel": "60.5K bookmarks · 3.17M views",
+  "recordedAt": "2026-12-13T03:23:39.215Z"
+}

@@ -1,0 +1,13 @@
+{
+  "name": "grimoire",
+  "compatibility_date": "2026-11-28",
+  "assets": {
+    "directory": "./dist"
+  },
+  "routes": [
+    {
+      "pattern": "grimoire.phuaky.com",
+      "custom_domain": true
+    }
+  ]
+}
