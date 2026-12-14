@@ -7,10 +7,12 @@ Live site: [grimoire.phuaky.com](https://grimoire.phuaky.com)
 ## Structure
 
 - `spells/<category>/<id>.md` — Canonical public spells with YAML frontmatter stats (`school`, `cast_type`, `mp_cost`, `mana_reserve`, `ward`, `scope`, `power`, `requires`, `combos`).
-- `src/schema.ts` — Spell parser, mana reserve tiers, encounter maps, equip-check helper, and public-hygiene gate (`assertPublicClean`).
-- `src/grimoire-renderer.ts` — Zero-dependency static HTML/CSS/JS renderer for both the public Grimoire and local Private Sanctum builds.
-- `src/build.ts` — Compiles `spells/` into `dist/index.html` and verifies public cleanliness.
-- `wrangler.jsonc` — Cloudflare Workers Assets deployment configuration.
+- `assets/mages/<handle>.webp` — 25 painted dark-fantasy Archmage & Mage portraits copied into `dist/mages/` on build.
+- `src/schema.ts` — Spell parser, mana reserve tiers, encounter maps, Mages roster builder, equip-check helper, and public-hygiene gate (`assertPublicClean`).
+- `src/grimoire-renderer.ts` — Zero-dependency static HTML/CSS/JS renderer for the Grimoire (Encounters, Spell Sheets, Hall of Mages, Memorized Spells, and Live Voting).
+- `src/worker.ts` — Cloudflare Worker serving `dist/` assets plus `GET /api/votes` and `POST /api/vote/:id` backed by Cloudflare KV.
+- `src/build.ts` — Compiles `spells/` + `assets/mages/` into `dist/` and verifies public cleanliness.
+- `wrangler.jsonc` — Cloudflare Workers Assets + KV deployment configuration.
 
 ## Commands
 

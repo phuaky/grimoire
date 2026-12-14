@@ -1,9 +1,17 @@
 {
   "name": "grimoire",
+  "main": "src/worker.ts",
   "compatibility_date": "2026-11-28",
   "assets": {
-    "directory": "./dist"
+    "directory": "./dist",
+    "binding": "ASSETS"
   },
+  "kv_namespaces": [
+    {
+      "binding": "GRIMOIRE_VOTES",
+      "id": "f8d519ca36384195b9b2af9e5cd4bd11"
+    }
+  ],
   "routes": [
     {
       "pattern": "grimoire.phuaky.com",

@@ -2,7 +2,10 @@
  * Grimoire renderer.
  *
  * renderGrimoireHtml() returns one self-contained HTML document: inline CSS, an inline
- * JSON data island, and inline JS. No network requests and no web fonts.
+ * JSON data island, and inline JS. No web fonts. The page makes two kinds of request,
+ * and both fail silently: mage portraits (lazy images with an inline fallback), and the
+ * vote API, which is called only when input.votingEnabled is true and the page is served
+ * over http(s).
  *
  * Two editions share one shell:
  *   public  — brass and obsidian codex.
@@ -79,6 +82,11 @@ const UI_ICONS: Record<string, string> = {
   rune: '<path d="M10 2.5v15M10 6.5l4.2 3.2L10 13M10 6.5 5.8 9.7"/>',
   list: '<path d="M7.5 5.5H17M7.5 10H17M7.5 14.5H17"/><circle cx="3.9" cy="5.5" r=".9" fill="currentColor" stroke="none"/><circle cx="3.9" cy="10" r=".9" fill="currentColor" stroke="none"/><circle cx="3.9" cy="14.5" r=".9" fill="currentColor" stroke="none"/>',
   compass: '<circle cx="10" cy="10" r="7.4"/><path d="m12.9 7.1-1.6 4.2-4.2 1.6 1.6-4.2Z"/>',
+  // Mage hat: bent cone over a brim.
+  hat: '<path d="M6.4 13.6 9.2 4.7c.4-1.3 1.6-1.9 2.9-1.5l1.5.5-2.1 1 2.1 8.9"/><path d="M2.7 15.3c2.3-1.2 4.7-1.8 7.3-1.8s5 .6 7.3 1.8c-2.3 1.1-4.7 1.6-7.3 1.6s-5-.5-7.3-1.6Z"/>',
+  star: '<path d="m10 2.9 2.2 4.5 4.9.7-3.6 3.5.9 4.9-4.4-2.3-4.4 2.3.9-4.9L2.9 8.1l4.9-.7Z"/>',
+  starf: '<path d="m10 2.9 2.2 4.5 4.9.7-3.6 3.5.9 4.9-4.4-2.3-4.4 2.3.9-4.9L2.9 8.1l4.9-.7Z" fill="currentColor"/>',
+  up: '<path d="M10 5 15.8 14.6H4.2Z" fill="currentColor"/>',
 };
 
 function symbol(id: string, inner: string, width: number): string {
@@ -109,6 +117,7 @@ const CORE_CSS = String.raw`
   --ink:#ebe6da;--ink-2:#b7b0a0;--muted:#8d8777;
   --line:#2a2d36;--brass:#3c3a32;
   --gold:#d4a64a;--gold-ink:#e0b760;--gold-wash:rgba(212,166,74,.10);--gold-edge:rgba(212,166,74,.45);--on-gold:#17120a;
+  --bronze:#c58f63;--bronze-wash:rgba(197,143,99,.10);--bronze-edge:rgba(197,143,99,.5);
   --mana:#4c9aff;--mana-2:#2f7ae5;--mana-ink:#6cabff;--mana-wash:rgba(76,154,255,.13);
   --danger:#e05a5a;--danger-wash:rgba(224,90,90,.12);
   --ok:#5fca82;--ok-wash:rgba(95,202,130,.11);
@@ -124,6 +133,7 @@ const CORE_CSS = String.raw`
   --ink:#1b1916;--ink-2:#4b453a;--muted:#6f6757;
   --line:#ddd4c0;--brass:#c6b996;
   --gold:#9c6615;--gold-ink:#8a5a12;--gold-wash:rgba(156,102,21,.09);--gold-edge:rgba(156,102,21,.5);--on-gold:#fffaf0;
+  --bronze:#84502a;--bronze-wash:rgba(132,80,42,.08);--bronze-edge:rgba(132,80,42,.5);
   --mana:#1f5fbf;--mana-2:#174a99;--mana-ink:#1f5fbf;--mana-wash:rgba(31,95,191,.10);
   --danger:#b3312f;--danger-wash:rgba(179,49,47,.09);
   --ok:#1f7a4c;--ok-wash:rgba(31,122,76,.10);
@@ -202,6 +212,7 @@ kbd{display:inline-block;font:500 10.5px/1 var(--mono);padding:2px 4px;border:1p
 
 /* layout */
 .work{display:grid;grid-template-columns:minmax(280px,352px) minmax(0,1fr);min-height:0;min-width:0}
+.work.full{grid-template-columns:minmax(0,1fr)}
 .index{display:flex;flex-direction:column;min-height:0;min-width:0;border-right:1px solid var(--line);background:var(--shell)}
 .idx{display:flex;flex-direction:column;min-height:0;flex:1}
 .idx-head{display:grid;gap:8px;padding:10px 12px 8px;border-bottom:1px solid var(--line)}
@@ -221,7 +232,7 @@ kbd{display:inline-block;font:500 10.5px/1 var(--mono);padding:2px 4px;border:1p
 .school-note b{color:var(--ink);font-weight:600}
 .sorts{display:flex;align-items:center;gap:2px;font-size:12px}
 .sorts .eyebrow{margin-right:6px}
-.sort{height:24px;padding:0 7px;border-radius:3px;color:var(--muted);font-weight:500;white-space:nowrap}
+.sort{height:24px;padding:0 6px;border-radius:3px;color:var(--muted);font-weight:500;white-space:nowrap}
 .sort:hover{color:var(--ink)}
 .sort[aria-pressed="true"]{color:var(--ink);background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
 .list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 0 14px}
@@ -396,6 +407,110 @@ a.chip:hover,button.chip:hover{border-color:var(--gold-edge);color:var(--ink)}
 .sh-foot a.next{text-align:right;grid-column:2}
 .sh-foot span{font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
+/* memorize, endorse, keeper */
+.btn:active,.vpill:active{transform:translateY(1px)}
+.btn.sq{width:30px;padding:0}
+.st-on{display:none}
+[aria-pressed="true"]>.st-on{display:block}
+[aria-pressed="true"]>.st-off{display:none}
+.btn.memo[aria-pressed="true"],.btn.vote[aria-pressed="true"],.vpill[aria-pressed="true"]{color:var(--gold-ink);border-color:var(--gold-edge);background:var(--gold-wash)}
+.btn.vote>.ico,.vpill>.ico{color:var(--muted)}
+.btn.vote[aria-pressed="true"]>.ico,.vpill[aria-pressed="true"]>.ico{color:inherit}
+.vt-n{font:600 11.5px/1 var(--mono);font-variant-numeric:tabular-nums}
+.btn.vote .vt-n{align-self:stretch;display:inline-flex;align-items:center;margin-left:2px;padding-left:9px;border-left:1px solid var(--brass)}
+.btn.vote[aria-pressed="true"] .vt-n{border-left-color:var(--gold-edge)}
+.vpill{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 7px;border:1px solid var(--line);border-radius:3px;background:var(--page);color:var(--ink-2);white-space:nowrap}
+.vpill:hover{border-color:var(--gold-edge);color:var(--ink)}
+.tog.t-memo::before{display:none}
+.tog.t-memo .ico{opacity:.75}
+.tog.t-memo[aria-pressed="true"]{color:var(--gold-ink);border-color:var(--gold-edge);background:var(--gold-wash)}
+.tog.t-memo[aria-pressed="true"] .ico{opacity:1}
+.tog b{font:600 10.5px/1 var(--mono);font-variant-numeric:tabular-nums}
+.row-star{display:inline-flex;color:var(--gold)}
+.row-v{display:inline-flex;align-items:center;gap:3px;font:600 11px/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.row-v .ico{color:var(--muted)}
+.row-v.zero{opacity:.4}
+.chip.keeper{border-radius:999px;padding:2px 9px 2px 7px;color:var(--gold-ink);border-color:var(--gold-edge);background:linear-gradient(180deg,var(--gold-wash),transparent)}
+.sh-acts{display:flex;gap:6px;margin-left:auto}
+.sh-acts+.sh-nav{margin-left:2px}
+.lo-cr{display:inline-flex;align-items:center;gap:8px}
+.feat{display:grid;gap:12px;margin-top:30px}
+.feat.two{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
+.feat .relic{margin-top:0}
+.kfav{display:grid;gap:12px;align-content:start;padding:14px 16px;border:1px solid var(--brass);border-radius:4px;background:var(--shell);min-width:0}
+.kfav>.eyebrow{display:flex;align-items:center;gap:6px;color:var(--gold-ink)}
+.kp{display:grid;gap:7px;min-width:0}
+.kp+.kp{padding-top:12px;border-top:1px solid var(--line)}
+.kp h3{font:600 16px/1.3 var(--serif)}
+.kp h3 a:hover{color:var(--gold-ink)}
+.kp p{font-size:13px;line-height:1.45;color:var(--ink-2);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.mg-lk{font-weight:600;color:inherit;text-decoration:underline;text-decoration-color:var(--gold-edge);text-underline-offset:3px}
+.mg-lk:hover{color:var(--gold-ink);text-decoration-color:currentColor}
+
+/* hall of mages */
+.hall{max-width:1180px}
+.hall-head{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end;justify-content:space-between}
+.hall-head h1{font:600 22px/1.25 var(--serif);margin-top:3px}
+.hall-head .lede{margin-top:4px;color:var(--ink-2);font-size:13.5px;max-width:64ch}
+.hall-head .search{flex:1 1 240px;max-width:340px}
+.mg-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:14px}
+.mg-sch{padding-left:14px;border-left:1px solid var(--line)}
+.pill.sq{width:28px;padding:0;justify-content:center}
+#mageBody>.sec-h:first-child{margin-top:22px}
+.mg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.mg-grid.cmp{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mg-card{min-width:0;border:1px solid var(--brass);border-radius:4px;background:var(--card);scroll-margin:16px}
+.mg-card.arch{display:flex;flex-direction:column;gap:14px;padding:16px 16px 8px}
+.mg-card.grand{grid-column:1/-1;border-color:var(--gold-edge);box-shadow:inset 0 2px 0 var(--gold)}
+.mg-card.cmp{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;align-items:start;padding:12px 12px 6px}
+.mg-card.cmp .por{grid-row:1/span 2}
+.mg-card.hit{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-wash)}
+.mg-card.grand.hit{box-shadow:inset 0 2px 0 var(--gold),0 0 0 3px var(--gold-wash)}
+.mg-top{display:flex;gap:14px;align-items:flex-start;min-width:0}
+.por{--por:70px;position:relative;flex:none;display:block;width:var(--por);height:var(--por);border:1px solid var(--brass);background:var(--shell);box-shadow:0 0 22px -9px currentColor}
+.arch .por{--por:92px}
+.grand .por{--por:128px}
+.por-fb,.por img{position:absolute;left:3px;top:3px;width:calc(100% - 6px);height:calc(100% - 6px)}
+.por-fb{display:grid;place-items:center;background:linear-gradient(155deg,color-mix(in srgb,currentColor 17%,var(--shell)),var(--shell) 78%)}
+.por-fb .ico{grid-area:1/1;width:66%;height:66%;opacity:.3}
+.por-fb b{grid-area:1/1;font:600 calc(var(--por)*.36)/1 var(--serif);color:var(--ink)}
+.por img{display:block;object-fit:cover}
+.por::after{content:"";position:absolute;left:3px;top:3px;right:3px;bottom:3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.3);pointer-events:none}
+.mg-id{display:grid;gap:5px;justify-items:start;min-width:0}
+.crest{display:inline-flex;align-items:center;gap:6px;height:19px;padding:0 8px 0 7px;border-radius:2px;font:700 9.5px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+.crest::before{content:"";width:5px;height:5px;transform:rotate(45deg);background:currentColor}
+.crest.grand{color:var(--on-gold);background:linear-gradient(180deg,var(--gold-ink),var(--gold))}
+.crest.arch{color:var(--bronze);background:var(--bronze-wash);box-shadow:inset 0 0 0 1px var(--bronze-edge)}
+.crest.arch::before{background:none;box-shadow:inset 0 0 0 1.5px currentColor}
+.mg-nm{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 9px;min-width:0}
+.mg-nm h3{font:600 18px/1.2 var(--serif);overflow-wrap:anywhere}
+.grand .mg-nm h3{font-size:23px}
+.cmp .mg-nm h3{font-size:15.5px}
+.mg-h{font:500 12px/1.3 var(--mono);color:var(--ink-2);text-decoration:underline;text-decoration-color:var(--brass);text-underline-offset:3px}
+a.mg-h:hover{color:var(--gold-ink);text-decoration-color:currentColor}
+.mg-title{display:flex;align-items:flex-start;gap:6px;font-size:13px;line-height:1.25;letter-spacing:.055em;color:var(--ink-2);min-width:0}
+.mg-title .sg{margin-top:1px}
+.mg-stat{display:flex;align-items:center;gap:7px;font:500 11.5px/1.3 var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.mg-stat span:first-child{margin-right:2px}
+.mg-spells{list-style:none;margin:0;padding:0;border-top:1px solid var(--line);min-width:0}
+.mg-sp{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:5px 0;border-top:1px solid var(--line);min-width:0}
+.mg-sp:first-child{border-top:0}
+.mg-sp-t{display:flex;align-items:center;gap:8px;min-width:0;font-size:13.5px;font-weight:500;line-height:1.3}
+.mg-sp-t span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mg-sp-t:hover span:last-child{text-decoration:underline;text-decoration-color:var(--gold-edge);text-underline-offset:3px}
+.mg-sp .btn{height:28px}
+.mg-sp .btn.sq{width:28px}
+@container (min-width:700px){
+  .mg-card.grand .mg-spells{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
+  .mg-card.grand .mg-sp:nth-child(2){border-top:0}
+}
+@container (min-width:1040px){
+  .mg-card.grand{flex-direction:row;align-items:flex-start;gap:28px;padding:20px 20px 14px}
+  .mg-card.grand .mg-top{flex:0 0 340px;gap:18px}
+  .mg-card.grand .mg-spells{flex:1;border-top:0}
+  .mg-card.grand .mg-sp-t span:last-child{white-space:normal}
+}
+
 .toast{position:fixed;left:50%;bottom:22px;z-index:40;transform:translate(-50%,12px);max-width:calc(100vw - 32px);padding:8px 13px;border:1px solid var(--gold-edge);border-radius:4px;background:var(--card);color:var(--ink);font-size:12.5px;font-weight:500;box-shadow:0 8px 28px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .16s,transform .16s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 noscript{display:block;padding:24px 28px;max-width:70ch}
@@ -414,9 +529,22 @@ noscript b{color:var(--ink)}
   .pk-steps{margin-top:10px}
   .pk-enc{margin-top:16px;scroll-margin-top:8px}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mg-grid,.mg-grid.cmp{grid-template-columns:minmax(0,1fr)}
+  .hall-head .lede{display:none}
+  .hall-head .search{flex-basis:100%;max-width:none}
+  .mg-bar{margin-top:10px}
+  .mg-sch{display:none}
+  .arch .por{--por:80px}
+  .grand .por{--por:96px}
+  .por{--por:64px}
+  .grand .mg-nm h3{font-size:20px}
+  .mg-card.cmp .por{grid-row:auto}
+  .mg-card.cmp .mg-spells{grid-column:1/-1}
+  .mg-sp-t span:last-child{white-space:normal}
 }
+@container (max-width:780px){.feat.two{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:1180px){.gauge-read .hint{display:none}.pad{padding:20px 26px 72px}}
-@media (max-width:1100px){.mana-l,.mana .w{display:none}}
+@media (max-width:1100px){.mana-l,.mana .w{display:none}.gauge{flex-basis:110px}}
 @media (max-width:860px){
   body{padding-bottom:calc(50px + env(safe-area-inset-bottom,0px))}
   .only-narrow{display:inline-flex!important}
@@ -436,7 +564,8 @@ noscript b{color:var(--ink)}
   .gauge-track{max-width:none;height:4px}
   .gauge-read{display:none}
   .toggles{margin-left:0;flex:1 1 100%;flex-wrap:nowrap}
-  .tog{flex:1 1 0;min-width:0;justify-content:center;height:32px;padding:0 4px}
+  .tog{flex:1 1 auto;min-width:0;justify-content:center;height:32px;padding:0 6px;gap:5px}
+  body[data-view="mages"] .mana,body[data-view="mages"] .callout{display:none}
   body[data-pane="detail"]:not([data-view="picker"]) .toggles{display:none}
   body[data-pane="detail"]:not([data-view="picker"]) .callout{display:none}
   .callout{padding:7px 12px}
@@ -446,12 +575,21 @@ noscript b{color:var(--ink)}
   body[data-pane="index"] .spec{display:none}
   .search input{height:40px;font-size:16px}
   .pill{height:32px;padding:0 10px}
-  .sort{height:30px;padding:0 9px}
+  .sort{height:30px;padding:0 8px}
+  .sorts .eyebrow{display:none}
   .row{padding:10px 12px}
   .row-t{font-size:14.5px}
   .pad{padding:14px 16px 56px}
   .btn{height:38px;font-size:13.5px}
   .icon-btn{width:38px;height:38px}
+  .btn.sq,.mg-sp .btn.sq{width:38px}
+  .mg-sp .btn{height:38px}
+  .mg-sp{padding:4px 0}
+  .pill.sq{width:32px}
+  .vpill{height:32px;padding:0 10px}
+  .sh-acts .mm-l,.sh-acts .vt-l{display:none}
+  .sh-acts .btn.memo{width:38px;padding:0}
+  .sh-acts .btn.vote .vt-n{border-left:0;padding-left:0;margin-left:0}
   .pk-enc .think{font-size:17px}
   .loadout{grid-template-columns:minmax(0,1fr)}
   .et-row{grid-template-columns:22px minmax(0,1fr) auto;gap:10px}
@@ -606,6 +744,50 @@ P.forEach(function (p) {
   p._head = [p.title, p.spell_name, p.id].join(" ").toLowerCase();
 });
 
+/* ---- favourites, memory slots, votes ---- */
+var FAV = {};
+(DATA.favorites || []).forEach(function (id) { if (byId[id]) FAV[id] = 1; });
+var VOTING = Boolean(DATA.voting);
+var NET = VOTING && /^https?:$/.test(location.protocol) && typeof window.fetch === "function";
+function loadSet(k) {
+  var out = {};
+  try { var a = JSON.parse(load(k) || "[]"); if (Array.isArray(a)) a.forEach(function (x) { if (typeof x === "string") out[x] = 1; }); } catch (e) {}
+  return out;
+}
+function saveSet(k, set) { save(k, JSON.stringify(Object.keys(set))); }
+var memo = loadSet("grimoire-memorized");
+var voted = VOTING ? loadSet("grimoire-voted") : {};
+var votes = {}, voteSeq = {};
+if (VOTING) {
+  Object.keys(FAV).forEach(function (id) { votes[id] = 1; });
+  Object.keys(voted).forEach(function (id) { if (byId[id]) votes[id] = (votes[id] || 0) + 1; });
+}
+function voteN(id) { return votes[id] || 0; }
+function memoCount() { return P.filter(function (p) { return memo[p.id]; }).length; }
+
+/* ---- mages ---- */
+var M = DATA.mages || [], mageBy = {}, magesOf = {};
+var RANKS = { "grand-archmage": { label: "Grand Archmage", cls: "grand" }, archmage: { label: "Archmage", cls: "arch" }, mage: { label: "Mage", cls: "" } };
+M = M.map(function (m) {
+  var spells = (m.spellIds || []).map(function (id) { return byId[id]; }).filter(Boolean);
+  var schools = (m.schools || []).filter(function (x) { return SCHOOLS[x]; });
+  var primary = sc(m.primarySchool);
+  if (schools.indexOf(primary) < 0) schools.unshift(primary);
+  return {
+    id: m.id, handle: m.handle || "@" + m.id, name: m.name || m.id, rank: RANKS[m.rank] ? m.rank : "mage", title: m.title || "",
+    primarySchool: primary, schools: schools, spells: spells, mp: spells.reduce(function (a, p) { return a + p.mp_cost; }, 0),
+    profileUrl: m.profileUrl, portraitUrl: m.portraitUrl
+  };
+}).filter(function (m) { return m.spells.length; });
+M.forEach(function (m) {
+  mageBy[m.id] = m;
+  m._arch = m.rank !== "mage";
+  m.spells.forEach(function (p) { (magesOf[p.id] = magesOf[p.id] || []).push(m); });
+  m._hay = [m.name, m.handle, m.id, m.title, RANKS[m.rank].label, m.schools.map(function (x) { return x + " " + SCHOOLS[x].label + " " + SCHOOLS[x].short; }).join(" "),
+    m.spells.map(function (p) { return p.title + " " + (p.spell_name || "") + " " + p.id; }).join(" ")].join(" ").toLowerCase();
+});
+var mg = { rank: "all", school: "all", q: "", hit: "", jump: false, bad: {} };
+
 /* ---------- labels ---------- */
 var WARD = {
   "read-only": { label: "Read-Only Safe", cls: "w-safe", ico: "shield", hint: "Reads and reports. It does not edit files." },
@@ -618,6 +800,7 @@ var MODE_HINT = { burst: "one pass, then done", channeled: "holds a long session
 var SCOPE = { diff: "Diff / Draft", "single-page": "Single Page", "whole-repo": "Whole Repo", "multi-repo": "Multi-Repo", workspace: "Workspace" };
 var POWER = { tactical: "Tactical", "high-leverage": "High-Leverage", breakthrough: "Breakthrough" };
 var SORTS = { encounter: 1, "new": 1, "mp-asc": 1, "mp-desc": 1 };
+if (VOTING) SORTS.votes = 1;
 var WARDS = { any: "Any", safe: "Read-Only Safe", edit: "Can Edit" };
 var OVERFLOW_MP = 250;
 
@@ -627,9 +810,9 @@ var state = {
   reserve: tierById[load("grimoire-reserve")] ? load("grimoire-reserve") : (tierById.mage ? "mage" : TIERS[0].id),
   overflow: load("grimoire-overflow") === "1", castable: load("grimoire-castable") === "1", buffs: false,
   school: "all", sort: SORTS[load("grimoire-sort")] ? load("grimoire-sort") : "encounter", q: "",
-  fence: load("grimoire-fence") === "1", rows: [], follow: false, key: ""
+  fence: load("grimoire-fence") === "1", memo: false, rows: [], follow: false, key: ""
 };
-var specEl = $("spec"), listEl = $("list"), qEl = $("q"), toastEl = $("toast");
+var specEl = $("spec"), listEl = $("list"), qEl = $("q"), toastEl = $("toast"), workEl = document.querySelector(".work");
 
 /* ---------- mana ---------- */
 var TPOS = TIERS.map(function (t, i) { return TIERS.length === 3 ? [28, 60, 100][i] : Math.round(100 * (i + 1) / TIERS.length); });
@@ -660,6 +843,28 @@ function equipChips(p) {
   var reqs = equipList(p);
   if (!reqs.length) return '<span class="chip quiet" title="' + esc((EQUIP.none || {}).hint || "") + '">' + esc((EQUIP.none || {}).label || "No catalysts") + "</span>";
   return reqs.map(function (r) { var m = EQUIP[r] || { label: r, hint: "" }; return '<span class="chip" title="' + esc(m.hint) + '">' + esc(m.label) + "</span>"; }).join("");
+}
+
+/* ---------- memorize + endorse controls ---------- */
+function voteWord(id) { var n = voteN(id); return n + (n === 1 ? " endorsement" : " endorsements"); }
+function voteBtn(p, compact) {
+  if (!VOTING) return "";
+  var on = Boolean(voted[p.id]);
+  return '<button type="button" class="' + (compact ? "vpill" : "btn vote") + '" data-act="vote" data-id="' + esc(p.id) + '" aria-pressed="' + on + '" aria-label="' + (on ? "Endorsed" : "Endorse") + " " + esc(p.title) + ". " + voteWord(p.id) + '" title="' + (on ? "You endorsed this spell. Click to withdraw." : "Endorse this spell if it worked for you.") + '">' +
+    ico("up", compact ? 10 : 11) + (compact ? "" : '<span class="vt-l">' + (on ? "Endorsed" : "Endorse") + "</span>") + '<b class="vt-n">' + voteN(p.id) + "</b></button>";
+}
+function memoBtn(p) {
+  var on = Boolean(memo[p.id]);
+  return '<button type="button" class="btn memo" data-act="memo" data-id="' + esc(p.id) + '" aria-pressed="' + on + '" aria-label="' + (on ? "Memorized" : "Memorize") + " " + esc(p.title) + '" title="' + (on ? "In your Memory Slots. Click to forget." : "Keep this spell in your Memory Slots.") + '">' +
+    ico("star", 13, "st-off") + ico("starf", 13, "st-on") + '<span class="mm-l">' + (on ? "Memorized" : "Memorize") + "</span></button>";
+}
+function keeperChip() { return '<span class="chip keeper" title="Hand-picked by the keeper of this grimoire">' + ico("starf", 11) + "Keeper's Pick</span>"; }
+function mageLink(m, text) { return '<a class="mg-lk" href="#mages/' + esc(m.id) + '" data-act="mage" data-id="' + esc(m.id) + '" title="' + esc(m.name + (m.title ? " · " + m.title : "")) + '">' + esc(text) + "</a>"; }
+function sourceHtml(p) {
+  var src = p.source || "", ms = magesOf[p.id] || [];
+  if (!src || !ms.length) return esc(src);
+  if (!/@[A-Za-z0-9_]+/.test(src)) return mageLink(ms[0], src);
+  return esc(src).replace(/@([A-Za-z0-9_]+)/g, function (all, hdl) { var m = mageBy[hdl.toLowerCase()]; return m ? mageLink(m, all) : all; });
 }
 
 /* ---------- payload ---------- */
@@ -702,7 +907,8 @@ function copyText(text, done) {
 function flash(btn) {
   if (!btn || !btn.classList) return;
   var lbl = btn.querySelector(".lbl");
-  if (!lbl || btn._was != null) return;
+  if (!lbl) { btn.classList.add("done"); setTimeout(function () { btn.classList.remove("done"); }, 1300); return; }
+  if (btn._was != null) return;
   btn._was = lbl.innerHTML;
   lbl.textContent = "Copied";
   btn.classList.add("done");
@@ -737,6 +943,12 @@ function route() {
   var h = rawHash(), cut = h.indexOf("/"), head = cut < 0 ? h : h.slice(0, cut), arg = cut < 0 ? "" : h.slice(cut + 1);
   state.pane = "detail";
   if (byId[h]) { state.tab = "spells"; state.view = "sheet"; state.id = h; }
+  else if (head === "mages" && M.length) {
+    state.tab = "mages";
+    mg.hit = mageBy[arg] ? arg : "";
+    mg.jump = Boolean(mg.hit);
+    if (mg.hit && mageList().indexOf(mageBy[arg]) < 0) { mg.rank = "all"; mg.school = "all"; mg.q = ""; }
+  }
   else if (ext.route && ext.route(head, arg)) { /* private views */ }
   else {
     state.tab = "spells"; state.view = "picker";
@@ -765,6 +977,9 @@ function renderChrome() {
     b.setAttribute("aria-pressed", String(Boolean(on)));
   });
   $("idxSpells").hidden = !spells;
+  var full = state.tab === "mages" || Boolean(ext.full && ext.full());
+  $("index").hidden = full;
+  workEl.classList.toggle("full", full);
   if (ext.chrome) ext.chrome();
 }
 function renderMana() {
@@ -781,8 +996,11 @@ function renderMana() {
     cost.className = "gauge-cost" + (castable(p) ? "" : " far");
     cost.title = "This spell costs " + p.mp_cost + " MP";
   }
-  var flags = { overflow: state.overflow, castable: state.castable, buffs: state.buffs };
-  each(document.querySelectorAll('[data-act="toggle"]'), function (b) { b.setAttribute("aria-pressed", String(Boolean(flags[b.getAttribute("data-key")]))); });
+  var flags = { overflow: state.overflow, castable: state.castable, buffs: state.buffs, memo: state.memo };
+  each(document.querySelectorAll('.tog[data-act="toggle"]'), function (b) { b.setAttribute("aria-pressed", String(Boolean(flags[b.getAttribute("data-key")]))); });
+  var slots = memoCount(), slotEl = $("memoN");
+  slotEl.textContent = slots;
+  slotEl.hidden = !slots;
   var co = $("callout");
   co.hidden = !state.overflow;
   if (state.overflow) {
@@ -820,9 +1038,10 @@ function syncFilters() {
   if (m) note.innerHTML = "<b>" + esc(m.short) + ".</b> " + esc(m.tagline) + ".";
 }
 function visible() {
-  var terms = words(state.q), g = !terms.length && !state.buffs && state.enc ? encById[state.enc] : null, hidden = 0;
+  var terms = words(state.q), g = !terms.length && !state.buffs && !state.memo && state.enc ? encById[state.enc] : null, hidden = 0;
   var list = P.filter(function (p) {
     if (!schoolOk(p)) return false;
+    if (state.memo && !memo[p.id]) return false;
     if (state.buffs && !p.mana_buff) return false;
     if (g && !g.ids[p.id]) return false;
     for (var i = 0; i < terms.length; i++) if (p._hay.indexOf(terms[i]) < 0) return false;
@@ -838,10 +1057,15 @@ function groupsOf(v) {
   if (state.sort === "new") { flat = "Newest first"; list.sort(function (a, b) { return (b.date || "").localeCompare(a.date || "") || a.title.localeCompare(b.title); }); }
   else if (state.sort === "mp-asc") { flat = "Cheapest first"; list.sort(function (a, b) { return a.mp_cost - b.mp_cost || a.title.localeCompare(b.title); }); }
   else if (state.sort === "mp-desc") { flat = "Heaviest first"; list.sort(function (a, b) { return b.mp_cost - a.mp_cost || a.title.localeCompare(b.title); }); }
+  else if (state.sort === "votes") {
+    flat = "Most cast first";
+    list.sort(function (a, b) { return voteN(b.id) - voteN(a.id) || (FAV[b.id] || 0) - (FAV[a.id] || 0) || (b.proof_bookmarks || 0) - (a.proof_bookmarks || 0) || b.mp_cost - a.mp_cost || a.title.localeCompare(b.title); });
+  }
   else if (v.enc) list.sort(function (a, b) { return v.enc.ids[a.id] - v.enc.ids[b.id]; });
   if (v.enc) return [{ title: v.enc.epithet, enc: v.enc, items: list }];
-  if (flat) return [{ title: flat, items: list }];
+  if (flat) return [{ title: (state.memo ? "Memory Slots · " : "") + flat, memo: state.memo, items: list }];
   list.sort(function (a, b) { return homeRank(a) - homeRank(b); });
+  if (state.memo && !v.terms.length) return [{ title: "Memory Slots", memo: true, items: list }];
   if (v.terms.length) {
     function hit(p) { for (var i = 0; i < v.terms.length; i++) if (p._head.indexOf(v.terms[i]) < 0) return 1; return 0; }
     var ranked = list.map(function (p, i) { return { p: p, r: hit(p), i: i }; }).sort(function (a, b) { return a.r - b.r || a.i - b.i; }).map(function (x) { return x.p; });
@@ -862,18 +1086,23 @@ function rowHtml(p, n) {
   return '<a class="row' + (cur ? " cur" : "") + (over ? " over" : "") + (ext.rowCls ? ext.rowCls(p) : "") + '" href="#' + esc(p.id) + '" data-act="open" data-id="' + esc(p.id) + '"' + (cur ? ' aria-current="true"' : "") + ">" +
     sigil(p.school, 18) +
     '<span class="row-main"><span class="row-t">' + (n ? '<span class="row-n">' + (n < 10 ? "0" : "") + n + "</span> " : "") + esc(p.title) + "</span>" + sub + "</span>" +
-    '<span class="row-meta">' + mpBadge(p) + wardIcon(p, 14) + (ext.dot ? ext.dot(p) : "") + "</span></a>";
+    '<span class="row-meta">' + (memo[p.id] ? '<span class="row-star" title="Memorized">' + ico("starf", 11) + "</span>" : "") +
+    (VOTING && (voteN(p.id) > 0 || state.sort === "votes") ? '<span class="row-v' + (voteN(p.id) ? "" : " zero") + '" title="' + voteWord(p.id) + '">' + ico("up", 8) + voteN(p.id) + "</span>" : "") +
+    mpBadge(p) + wardIcon(p, 14) + (ext.dot ? ext.dot(p) : "") + "</span></a>";
 }
 function renderList() {
   var v = visible(), groups = groupsOf(v), rows = [], html = "";
   groups.forEach(function (g) {
     if (!g.items.length) return;
     html += '<div class="grp"><span class="eyebrow">' + (g.enc ? "Encounter · " : "") + esc(g.title) + "</span>" +
-      (g.enc ? '<button type="button" class="lk" data-act="enc" data-enc="">Show all</button>' : "") + "</div>";
+      (g.enc ? '<button type="button" class="lk" data-act="enc" data-enc="">Show all</button>' : g.memo ? '<button type="button" class="lk" data-act="toggle" data-key="memo">Show all</button>' : "") + "</div>";
     g.items.forEach(function (p) { rows.push(p.id); html += rowHtml(p, g.enc ? g.enc.ids[p.id] : 0); });
   });
   if (!rows.length) {
-    html = '<p class="none">No spells match.' + (v.hidden ? " " + v.hidden + " hidden by Castable Only." : "") + (state.q ? " Press Esc to clear the search." : "") + "</p>";
+    html = state.memo && !memoCount()
+      ? '<p class="none">No spells memorized yet. Open a spell and press Memorize to fill a Memory Slot. <button type="button" class="lk" data-act="toggle" data-key="memo">Show all spells</button></p>'
+      : '<p class="none">No spells match.' + (v.hidden ? " " + v.hidden + " hidden by Castable Only." : "") + (state.q ? " Press Esc to clear the search." : "") +
+        (state.memo ? ' <button type="button" class="lk" data-act="toggle" data-key="memo">Leave Memory Slots</button>' : "") + "</p>";
   }
   if (ext.listExtra && v.terms.length) html += ext.listExtra(v.terms);
   listEl.innerHTML = html;
@@ -907,15 +1136,29 @@ function relicHtml() {
     '<h3><a href="#' + esc(p.id) + '" data-act="open" data-id="' + esc(p.id) + '">' + esc(p.title) + "</a></h3>" +
     "<p>" + esc(PICK.why) + "</p>" +
     '<div class="relic-foot"><button type="button" class="btn primary" data-act="copy" data-id="' + esc(p.id) + '">' + ico("copy", 13) + '<span class="lbl">Copy Incantation</span></button>' +
-    '<a class="btn" href="#' + esc(p.id) + '" data-act="open" data-id="' + esc(p.id) + '">Inspect</a>' + mpBadge(p) +
+    '<a class="btn" href="#' + esc(p.id) + '" data-act="open" data-id="' + esc(p.id) + '">Inspect</a>' + voteBtn(p, true) + mpBadge(p) +
+    (FAV[p.id] ? keeperChip() : "") +
     (PICK.engagementLabel ? '<span class="chip gold">' + esc(PICK.engagementLabel) + "</span>" : "") +
     (PICK.source ? (url ? '<a class="lk" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(PICK.source) + "</a>" : '<span class="chip">' + esc(PICK.source) + "</span>") : "") +
     "</div></aside>";
 }
+function keeperHtml() {
+  var favs = P.filter(function (p) { return FAV[p.id] && !(PICK && PICK.promptId === p.id); });
+  if (!favs.length) return "";
+  return '<aside class="kfav"><p class="eyebrow">' + ico("starf", 11) + "Keeper's Favorite" + (favs.length > 1 ? "s" : "") + "</p>" + favs.map(function (p) {
+    return '<div class="kp"><h3><a href="#' + esc(p.id) + '" data-act="open" data-id="' + esc(p.id) + '">' + esc(p.title) + "</a></h3>" +
+      (p.purpose ? "<p>" + rich(p.purpose) + "</p>" : "") +
+      '<div class="relic-foot"><button type="button" class="btn" data-act="copy" data-id="' + esc(p.id) + '">' + ico("copy", 13) + '<span class="lbl">Copy</span></button>' + voteBtn(p, true) + mpBadge(p) + "</div></div>";
+  }).join("") + "</aside>";
+}
+function featHtml() {
+  var relic = relicHtml(), keeper = keeperHtml();
+  return relic || keeper ? '<div class="feat' + (relic && keeper ? " two" : "") + '">' + relic + keeper + "</div>" : "";
+}
 function loadoutCard(x, first) {
   var p = x.p, far = !castable(p);
   return '<article class="lo' + (first ? " first" : "") + '">' +
-    '<div class="lo-top"><div><div class="lo-n">' + num(x.n) + '</div></div><div class="lo-cost">' + mpBadge(p) + (far ? '<span class="lo-need">Needs ' + esc(needTier(p).label) + "</span>" : "") + "</div></div>" +
+    '<div class="lo-top"><div><div class="lo-n">' + num(x.n) + '</div></div><div class="lo-cost"><span class="lo-cr">' + voteBtn(p, true) + mpBadge(p) + "</span>" + (far ? '<span class="lo-need">Needs ' + esc(needTier(p).label) + "</span>" : "") + "</div></div>" +
     '<p class="eyebrow">' + esc(x.s.cue) + "</p>" +
     '<a class="lo-t" href="#' + esc(p.id) + '" data-act="open" data-id="' + esc(p.id) + '">' + sigil(p.school, 18) + "<span>" + esc(p.title) + "</span></a>" +
     '<p class="lo-why">' + rich(x.s.why) + "</p>" +
@@ -969,7 +1212,7 @@ function renderPicker() {
           : '<span class="ov-cast">Nothing fits this ward</span><span></span>') + "</div>";
     }).join("") + "</div>";
   }
-  html += relicHtml();
+  html += featHtml();
   specEl.innerHTML = '<div class="pad picker">' + html + "</div>";
 }
 function sigilInline(school) { return '<span class="sg sc-' + sc(school) + '" style="vertical-align:-3px;margin-right:6px">' + ico("sg-" + sc(school), 14) + "</span>"; }
@@ -1013,16 +1256,18 @@ function renderSheet() {
   else if (p.proof_bookmarks || p.proof_views) proof.push('<span class="stat-v" style="font-size:14px;color:var(--gold-ink)">' + [p.proof_bookmarks ? fmtTok(p.proof_bookmarks) + " saves" : "", p.proof_ratio ? p.proof_ratio + "x save/like" : "", p.proof_views ? fmtTok(p.proof_views) + " views" : ""].filter(Boolean).join(" · ") + "</span>");
   if (p.mana_buff) proof.push('<span class="chip buff" title="Mana Buff: this spell lowers what later casts cost">Mana Buff · ' + esc(p.mana_buff) + "</span>");
   var proofLabel = p.proof_note || p.proof_bookmarks || p.proof_views ? (p.mana_buff ? "Proof & Mana Buff" : "Proof") : p.mana_buff ? "Mana Buff" : "Provenance";
-  if (!proof.length) proof.push('<span class="stat-v" style="font-size:14px">' + esc(p.source || "Unattributed") + "</span>");
-  proof.push('<span class="stat-s">' + (p.source && (p.proof_note || p.mana_buff) ? esc(p.source) + " · " : "") + (p.date ? "Inscribed " + esc(p.date) : "Field-tested prompt") + "</span>");
+  var by = sourceHtml(p), byLine = proof.length && p.source ? by + " · " : "";
+  if (!proof.length) proof.push('<span class="stat-v" style="font-size:14px"><span>' + (by || "Unattributed") + "</span></span>");
+  proof.push('<span class="stat-s">' + byLine + (p.date ? "Inscribed " + esc(p.date) : "Field-tested prompt") + "</span>");
 
   var html = '<div class="sh-top"><button type="button" class="btn only-narrow" data-act="nav" data-nav="index">' + ico("left", 13) + "Spells</button>" +
     '<span class="sh-crumb only-wide">' + esc(meta.short) + " · " + esc(p.id) + "</span>" +
+    '<span class="sh-acts">' + memoBtn(p) + voteBtn(p, false) + "</span>" +
     '<span class="sh-nav"><a class="icon-btn" ' + (prev ? 'href="#' + esc(prev) + '" data-act="open" data-id="' + esc(prev) + '"' : 'aria-disabled="true" style="opacity:.3;pointer-events:none"') + ' aria-label="Previous spell" title="Previous (k)">' + ico("left", 15) + "</a>" +
     '<a class="icon-btn" ' + (next ? 'href="#' + esc(next) + '" data-act="open" data-id="' + esc(next) + '"' : 'aria-disabled="true" style="opacity:.3;pointer-events:none"') + ' aria-label="Next spell" title="Next (j)">' + ico("right", 15) + "</a></span></div>";
 
   html += '<header><div class="sh-tags"><span class="sh-school sc-' + s + '">' + ico("sg-" + s, 20) + esc(meta.label) + "</span>" +
-    '<span class="chip">' + esc(CAST[p.cast_type] || p.cast_type) + "</span>" + (ext.seal ? ext.seal(p) : "") +
+    '<span class="chip">' + esc(CAST[p.cast_type] || p.cast_type) + "</span>" + (FAV[p.id] ? keeperChip() : "") + (ext.seal ? ext.seal(p) : "") +
     (state.overflow && p.mp_cost >= OVERFLOW_MP ? '<span class="chip gold">Overflow burn</span>' : "") + "</div>" +
     (p.spell_name ? '<p class="sh-epi epi">' + esc(p.spell_name) + "</p>" : "") +
     "<h1>" + esc(p.title) + "</h1>" +
@@ -1066,8 +1311,81 @@ function renderSheet() {
   renderCode();
 }
 
+/* ---------- hall of mages ---------- */
+function fmtNum(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+function mageList() {
+  var terms = words(mg.q);
+  return M.filter(function (m) {
+    if (mg.rank === "arch" && !m._arch) return false;
+    if (mg.rank === "mage" && m._arch) return false;
+    if (mg.school !== "all" && m.schools.indexOf(mg.school) < 0) return false;
+    for (var i = 0; i < terms.length; i++) if (m._hay.indexOf(terms[i]) < 0) return false;
+    return true;
+  });
+}
+function portrait(m) {
+  var s = m.primarySchool, init = (m.name || m.handle.replace(/^@/, "") || "?").charAt(0).toUpperCase();
+  return '<span class="por sc-' + s + '"><span class="por-fb" aria-hidden="true">' + ico("sg-" + s, 40) + "<b>" + esc(init) + "</b></span>" +
+    (m.portraitUrl && !mg.bad[m.id] ? '<img src="' + esc(m.portraitUrl) + '" alt="' + esc(m.name) + '" loading="lazy" decoding="async" data-mage="' + esc(m.id) + '">' : "") + "</span>";
+}
+function mageIdent(m, stats) {
+  var r = RANKS[m.rank], url = /^https?:\/\//.test(m.profileUrl || "") ? m.profileUrl : "";
+  var others = m.schools.filter(function (x) { return x !== m.primarySchool; });
+  return '<div class="mg-id">' + (r.cls ? '<span class="crest ' + r.cls + '">' + r.label + "</span>" : "") +
+    '<div class="mg-nm"><h3>' + esc(m.name) + "</h3>" + (url ? '<a class="mg-h" href="' + esc(url) + '" target="_blank" rel="noopener" title="Open ' + esc(m.handle) + ' on X">' + esc(m.handle) + "</a>" : '<span class="mg-h">' + esc(m.handle) + "</span>") + "</div>" +
+    '<p class="mg-title epi">' + sigil(m.primarySchool, 15) + "<span>" + esc(m.title || r.label) + "</span></p>" +
+    (stats ? '<p class="mg-stat"><span>' + m.spells.length + (m.spells.length === 1 ? " spell" : " spells") + " · " + fmtNum(m.mp) + " MP</span>" + others.map(function (x) { return sigil(x, 13); }).join("") + "</p>" : "") + "</div>";
+}
+function mageSpell(p, compact) {
+  return '<li class="mg-sp"><a class="mg-sp-t" href="#' + esc(p.id) + '" data-act="open" data-id="' + esc(p.id) + '" title="' + esc(p.title) + '">' + (compact ? "" : sigil(p.school, 15)) + "<span>" + esc(p.title) + "</span></a>" + mpBadge(p) +
+    '<button type="button" class="btn' + (compact ? "" : " sq") + '" data-act="copy" data-id="' + esc(p.id) + '" aria-label="Copy ' + esc(p.title) + '" title="Copy incantation">' + ico("copy", 13) + (compact ? '<span class="lbl">Copy</span>' : "") + "</button></li>";
+}
+function mageCard(m) {
+  var arch = m._arch, cls = arch ? "arch" + (m.rank === "grand-archmage" ? " grand" : "") : "cmp";
+  var spells = '<ul class="mg-spells">' + m.spells.map(function (p) { return mageSpell(p, !arch); }).join("") + "</ul>";
+  return '<article class="mg-card ' + cls + (m.id === mg.hit ? " hit" : "") + '" id="mage-' + esc(m.id) + '"' + (m.id === mg.hit ? ' aria-current="true"' : "") + ">" +
+    (arch ? '<div class="mg-top">' + portrait(m) + mageIdent(m, true) + "</div>" : portrait(m) + mageIdent(m, false)) + spells + "</article>";
+}
+function mageTier(title, list, compact) {
+  if (!list.length) return "";
+  var n = list.reduce(function (a, m) { return a + m.spells.length; }, 0);
+  return '<div class="sec-h"><h2>' + title + "</h2><span>" + list.length + (list.length === 1 ? " caster · " : " casters · ") + n + (n === 1 ? " spell" : " spells") + '</span></div><div class="mg-grid' + (compact ? " cmp" : "") + '">' + list.map(mageCard).join("") + "</div>";
+}
+function renderMageBody() {
+  var list = mageList(), el = $("mageBody");
+  if (!el) return;
+  each(specEl.querySelectorAll('[data-act="mrank"]'), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-rank") === mg.rank)); });
+  each(specEl.querySelectorAll('[data-act="mschool"]'), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-school") === mg.school)); });
+  el.innerHTML = list.length
+    ? mageTier("Archmages", list.filter(function (m) { return m._arch; }), false) + mageTier("Mages", list.filter(function (m) { return !m._arch; }), true)
+    : '<p class="none" style="padding-left:0">No mages match.' + (mg.q ? " Press Esc to clear the search." : "") + ' <button type="button" class="lk" data-act="mrank" data-rank="all" data-reset="1">Show the whole hall</button></p>';
+}
+function renderMages() {
+  var arch = M.filter(function (m) { return m._arch; }).length;
+  var forged = P.filter(function (p) { return magesOf[p.id]; }).length;
+  var schools = SCHOOL_IDS.filter(function (x) { return M.some(function (m) { return m.schools.indexOf(x) >= 0; }); });
+  specEl.innerHTML = '<div class="pad hall"><header class="hall-head"><div><p class="eyebrow">Provenance</p><h1>Hall of Mages &amp; Archmages</h1>' +
+    '<p class="lede">' + M.length + " casters forged " + forged + " of the spells in this codex. Rank follows how many spells each one inscribed.</p></div>" +
+    '<label class="search">' + ico("search", 14) + '<input type="search" id="mageQ" placeholder="Search mages, schools, spells" aria-label="Search mages" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(mg.q) + '"><kbd>/</kbd></label></header>' +
+    '<div class="mg-bar"><div class="pills" role="group" aria-label="Filter by rank">' + [["all", "All", M.length], ["arch", "Archmages", arch], ["mage", "Mages", M.length - arch]].map(function (r) {
+      return '<button type="button" class="pill" data-act="mrank" data-rank="' + r[0] + '">' + r[1] + " <b>" + r[2] + "</b></button>";
+    }).join("") + '</div><div class="pills mg-sch" role="group" aria-label="Filter by school">' + schools.map(function (x) {
+      return '<button type="button" class="pill sq" data-act="mschool" data-school="' + x + '" aria-label="' + esc(SCHOOLS[x].label) + '" title="' + esc(SCHOOLS[x].label + ". " + SCHOOLS[x].short) + '"><span class="sg sc-' + x + '">' + ico("sg-" + x, 15) + "</span></button>";
+    }).join("") + '</div></div><div id="mageBody"></div></div>';
+  renderMageBody();
+  if (mg.jump) {
+    mg.jump = false;
+    var id = mg.hit;
+    setTimeout(function () {
+      var el = $("mage-" + id);
+      if (el && el.scrollIntoView) el.scrollIntoView({ block: el.offsetHeight > specEl.clientHeight - 32 ? "start" : "center" });
+    }, 0);
+  }
+}
+
 /* ---------- render ---------- */
 function renderSpec() {
+  if (state.tab === "mages") { renderMages(); return; }
   if (state.tab !== "spells") { ext.spec(); return; }
   if (state.view === "sheet") renderSheet(); else renderPicker();
 }
@@ -1075,20 +1393,90 @@ function render() {
   renderChrome();
   renderMana();
   syncFilters();
-  if (state.tab === "spells") renderList(); else ext.index();
+  if (state.tab === "spells") renderList(); else if (state.tab !== "mages") ext.index();
   renderSpec();
-  var key = state.tab + "|" + state.view + "|" + state.id + "|" + state.enc + "|" + (ext.key ? ext.key() : "");
+  var key = state.tab + "|" + state.view + "|" + state.id + "|" + state.enc + "|" + (state.tab === "mages" ? mg.hit : ext.key ? ext.key() : "");
   if (key !== state.key) { state.key = key; specEl.scrollTop = 0; }
   var p = state.tab === "spells" && state.view === "sheet" ? byId[state.id] : null;
-  document.title = (p ? p.title + " · " : "") + DATA.brand;
+  document.title = (p ? p.title + " · " : state.tab === "mages" ? "Hall of Mages · " : "") + DATA.brand;
 }
 
 /* ---------- actions ---------- */
 function setReserve(id) { if (!tierById[id]) return; state.reserve = id; save("grimoire-reserve", id); render(); }
 function toggle(key) {
   state[key] = !state[key];
-  if (key !== "buffs") save("grimoire-" + key, state[key] ? "1" : "0");
+  if (key !== "buffs" && key !== "memo") save("grimoire-" + key, state[key] ? "1" : "0");
   render();
+  if (key === "memo" && state.memo && (state.tab !== "spells" || narrow.matches)) showIndex();
+}
+function setMemo(id) {
+  if (!byId[id]) return;
+  var on = !memo[id];
+  if (on) memo[id] = 1; else delete memo[id];
+  saveSet("grimoire-memorized", memo);
+  each(document.querySelectorAll('[data-act="memo"]'), function (b) {
+    var p = byId[b.getAttribute("data-id")], lit = Boolean(p && memo[p.id]), l = b.querySelector(".mm-l");
+    if (!p) return;
+    b.setAttribute("aria-pressed", String(lit));
+    b.setAttribute("aria-label", (lit ? "Memorized " : "Memorize ") + p.title);
+    b.title = lit ? "In your Memory Slots. Click to forget." : "Keep this spell in your Memory Slots.";
+    if (l) l.textContent = lit ? "Memorized" : "Memorize";
+  });
+  renderMana();
+  if (state.tab === "spells") renderList();
+  var n = memoCount();
+  toast(on ? "Memorized · " + n + (n === 1 ? " Memory Slot filled" : " Memory Slots filled") : "Forgotten · removed from your Memory Slots");
+}
+function paintVotes() {
+  each(document.querySelectorAll('[data-act="vote"]'), function (b) {
+    var p = byId[b.getAttribute("data-id")];
+    if (!p) return;
+    var on = Boolean(voted[p.id]), l = b.querySelector(".vt-l"), c = b.querySelector(".vt-n");
+    b.setAttribute("aria-pressed", String(on));
+    b.setAttribute("aria-label", (on ? "Endorsed " : "Endorse ") + p.title + ". " + voteWord(p.id));
+    b.title = on ? "You endorsed this spell. Click to withdraw." : "Endorse this spell if it worked for you.";
+    if (l) l.textContent = on ? "Endorsed" : "Endorse";
+    if (c) c.textContent = voteN(p.id);
+  });
+  if (state.tab === "spells") renderList();
+}
+function mergeVotes(obj, keep) {
+  if (!obj || typeof obj !== "object") return;
+  var next = {};
+  Object.keys(obj).forEach(function (id) { var n = Number(obj[id]); if (byId[id] && isFinite(n) && n > 0) next[id] = Math.floor(n); });
+  if (keep && votes[keep] != null) next[keep] = votes[keep];
+  votes = next;
+}
+function fetchVotes() {
+  if (!NET) return;
+  try {
+    fetch("/api/votes", { headers: { accept: "application/json" } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (d && d.votes && typeof d.votes === "object") { mergeVotes(d.votes, ""); paintVotes(); } })
+      ["catch"](function () {});
+  } catch (e) {}
+}
+function setVote(id) {
+  if (!VOTING || !byId[id]) return;
+  var on = !voted[id], delta = on ? 1 : -1;
+  if (on) voted[id] = 1; else delete voted[id];
+  votes[id] = Math.max(0, voteN(id) + delta);
+  saveSet("grimoire-voted", voted);
+  paintVotes();
+  if (!NET) return;
+  var seq = voteSeq[id] = (voteSeq[id] || 0) + 1;
+  try {
+    fetch("/api/vote/" + encodeURIComponent(id), { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ delta: delta }) })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || voteSeq[id] !== seq) return;
+        mergeVotes(d.votes, id);
+        if (typeof d.count === "number" && isFinite(d.count)) votes[id] = Math.max(0, Math.floor(d.count));
+        if (typeof d.voted === "boolean") { if (d.voted) voted[id] = 1; else delete voted[id]; saveSet("grimoire-voted", voted); }
+        paintVotes();
+      })
+      ["catch"](function () {});
+  } catch (e) {}
 }
 function setSort(s) { if (!SORTS[s]) return; state.sort = s; save("grimoire-sort", s); render(); }
 function setFence(on) {
@@ -1109,6 +1497,13 @@ function setEnc(id, fromPicker) {
   else go("encounter");
 }
 function move(d) {
+  if (state.tab === "mages") {
+    var ids = mageList().map(function (m) { return m.id; });
+    if (!ids.length) return;
+    var at = ids.indexOf(mg.hit), to = at < 0 ? (d > 0 ? 0 : ids.length - 1) : Math.max(0, Math.min(ids.length - 1, at + d));
+    if (ids[to] !== mg.hit) go("mages/" + ids[to], true);
+    return;
+  }
   if (state.tab !== "spells") { if (ext.move) ext.move(d); return; }
   var rows = state.rows;
   if (!rows.length) return;
@@ -1143,12 +1538,29 @@ document.addEventListener("click", function (e) {
   else if (act === "link") copyLink(el);
   else if (act === "theme") toggleTheme();
   else if (act === "buffs") { state.buffs = true; state.school = "all"; render(); showIndex(); }
+  else if (act === "memo") setMemo(el.getAttribute("data-id") || state.id);
+  else if (act === "vote") setVote(el.getAttribute("data-id") || state.id);
+  else if (act === "mage") go("mages/" + el.getAttribute("data-id"));
+  else if (act === "mrank") {
+    mg.rank = el.getAttribute("data-rank");
+    if (el.getAttribute("data-reset")) { mg.school = "all"; mg.q = ""; if ($("mageQ")) $("mageQ").value = ""; }
+    renderMageBody();
+  }
+  else if (act === "mschool") { var ms = el.getAttribute("data-school"); mg.school = mg.school === ms ? "all" : ms; renderMageBody(); }
   else if (ext.act) ext.act(act, el);
 });
 specEl.addEventListener("change", function (e) {
   if (e.target.id === "fence") setFence(e.target.checked);
   else if (ext.change) ext.change(e.target);
 });
+specEl.addEventListener("input", function (e) { if (e.target.id === "mageQ") { mg.q = e.target.value; renderMageBody(); } });
+/* Portrait missing or offline: drop the image and let the sigil plate underneath stand in. Error events do not bubble, so capture. */
+specEl.addEventListener("error", function (e) {
+  var t = e.target, id = t && t.tagName === "IMG" ? t.getAttribute("data-mage") : "";
+  if (!id) return;
+  mg.bad[id] = 1;
+  if (t.parentNode) t.parentNode.removeChild(t);
+}, true);
 qEl.addEventListener("input", function () { state.q = qEl.value; renderList(); });
 window.addEventListener("hashchange", route);
 function onNarrow() { renderChrome(); }
@@ -1163,6 +1575,7 @@ document.addEventListener("keydown", function (e) {
     if (isSearch) {
       if (t.value) { t.value = ""; t.dispatchEvent(new Event("input", { bubbles: true })); } else t.blur();
     }
+    else if (state.tab === "mages") go(encHash());
     else if (state.q) clearSearch();
     else if (state.tab !== "spells") { if (ext.escape) ext.escape(); }
     else if (narrow.matches && state.pane === "detail" && state.view === "sheet") showIndex();
@@ -1180,7 +1593,7 @@ document.addEventListener("keydown", function (e) {
   var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if (k === "/") {
     e.preventDefault();
-    var target = ext.searchEl ? ext.searchEl() : null;
+    var target = state.tab === "mages" ? $("mageQ") : ext.searchEl ? ext.searchEl() : null;
     if (!target) { if (narrow.matches && state.pane !== "index") showIndex(); target = qEl; }
     target.focus(); target.select();
   }
@@ -1188,7 +1601,12 @@ document.addEventListener("keydown", function (e) {
   else if (k === "k" || k === "ArrowUp") { e.preventDefault(); move(-1); }
   else if (k === "c") {
     e.preventDefault();
-    if (state.tab !== "spells") { if (ext.copy) ext.copy(); }
+    if (state.tab === "mages") {
+      var hm = mageBy[mg.hit];
+      if (hm) copySpell(hm.spells[0].id, specEl.querySelector('#mage-' + hm.id + ' [data-act="copy"]'));
+      else toast("Press j or k to pick a mage, then c copies their first spell.");
+    }
+    else if (state.tab !== "spells") { if (ext.copy) ext.copy(); }
     else if (state.view === "sheet") copySpell(state.id, $("copyBtn"));
     else {
       var g = encById[state.enc], first = g ? loadoutFor(g).pick[0] : null;
@@ -1200,6 +1618,7 @@ document.addEventListener("keydown", function (e) {
   else if (k === "f") { e.preventDefault(); setFence(!state.fence); }
   else if (k === "t") { e.preventDefault(); toggleTheme(); }
   else if (k === "g") { e.preventDefault(); go(encHash()); }
+  else if (k === "m" && M.length) { e.preventDefault(); go("mages"); }
   else if (k === "n") { e.preventDefault(); if (state.tab !== "spells") go(encHash()); setSort(state.sort === "new" ? "encounter" : "new"); }
   else if (state.tab === "spells" && state.view === "picker" && /^[1-9]$/.test(k) && E[k - 1]) { e.preventDefault(); setEnc(E[k - 1].id, true); }
 });
@@ -1265,11 +1684,8 @@ ext.route = function (head, arg) {
   return false;
 };
 ext.key = function () { return state.tab === "forge" ? fs.slug : ""; };
-ext.chrome = function () {
-  $("idxRepos").hidden = state.tab !== "forge";
-  $("index").hidden = state.tab === "skills";
-  document.querySelector(".work").style.gridTemplateColumns = state.tab === "skills" ? "minmax(0,1fr)" : "";
-};
+ext.full = function () { return state.tab === "skills"; };
+ext.chrome = function () { $("idxRepos").hidden = state.tab !== "forge"; };
 ext.searchEl = function () {
   if (state.tab === "forge") { if (narrow.matches && state.pane !== "index") { state.pane = "index"; renderChrome(); } return $("repoQ"); }
   if (state.tab === "skills") return $("skillQ");
@@ -1429,7 +1845,7 @@ const BOOT_JS = String.raw`
 /* ---------- boot ---------- */
 buildFilters();
 if (!P.length) { listEl.innerHTML = '<p class="none">No spells inscribed yet.</p>'; specEl.innerHTML = '<div class="pad"><p class="none">No spells inscribed yet.</p></div>'; }
-else route();
+else { route(); fetchVotes(); }
 `;
 
 /* ------------------------------------------------------------------ */
@@ -1466,6 +1882,11 @@ export function renderGrimoireHtml(input: GrimoireRenderInput): string {
     .map((g) => ({ ...g, steps: g.steps.filter((s) => ids.has(s.id)) }))
     .filter((g) => g.steps.length > 0);
   const highlight = input.highlight && ids.has(input.highlight.promptId) ? input.highlight : null;
+  const mages = (input.mages ?? [])
+    .map((m) => ({ ...m, spellIds: m.spellIds.filter((id) => ids.has(id)) }))
+    .filter((m) => m.spellIds.length > 0);
+  const favorites = (input.favoriteIds ?? []).filter((id) => ids.has(id));
+  const voting = input.votingEnabled === true;
 
   const brand = isPrivate ? "Private Sanctum" : "Grimoire";
   const data: Record<string, unknown> = {
@@ -1475,6 +1896,9 @@ export function renderGrimoireHtml(input: GrimoireRenderInput): string {
     spells,
     encounters,
     highlight,
+    mages,
+    favorites,
+    voting,
     schools: SCHOOL_META,
     tiers: MANA_RESERVE_TIERS,
     equip: EQUIP_REQ_LABELS,
@@ -1500,6 +1924,7 @@ export function renderGrimoireHtml(input: GrimoireRenderInput): string {
 
   const sorts: Array<[string, string, string]> = [
     ["encounter", "Encounter", "Group by encounter, in cast order"],
+    ...(voting ? ([["votes", "Most Cast", "Most endorsed first, live community count"]] as Array<[string, string, string]>) : []),
     ["new", "Newest", "Newest first (n)"],
     ["mp-asc", "MP ↑", "Cheapest first"],
     ["mp-desc", "MP ↓", "Heaviest first"],
@@ -1551,6 +1976,7 @@ ${sprite(isPrivate)}
     <nav class="tabs" aria-label="Views">
       <button type="button" class="tab" id="guideBtn" data-act="nav" data-nav="picker" aria-pressed="true" title="Not sure what to cast? Pick by encounter (g)">${icon("compass", 15)}<span>Encounters</span> <kbd>g</kbd></button>
       <button type="button" class="tab only-narrow" data-act="nav" data-nav="index" aria-pressed="false">${icon("list", 15)}<span>Spells</span></button>
+      ${mages.length ? `<button type="button" class="tab" data-act="nav" data-nav="mages" aria-pressed="false" title="Hall of Mages &amp; Archmages: who forged each spell (m)">${icon("hat", 15)}<span>Mages</span> <kbd>m</kbd></button>` : ""}
       ${privateTabs}
     </nav>
     <button type="button" class="icon-btn" id="theme" data-act="theme" aria-label="Toggle dark or light codex" title="Toggle theme (t)">${icon("theme", 15)}</button>
@@ -1566,6 +1992,7 @@ ${sprite(isPrivate)}
       <button type="button" class="tog t-over" data-act="toggle" data-key="overflow" aria-pressed="false" title="Spare Quota / Before Reset: light up rituals of 250 MP and above"><span><span class="w">Mana </span>Overflow</span></button>
       <button type="button" class="tog" data-act="toggle" data-key="castable" aria-pressed="false" title="Hide spells that cost more than your Mana Reserve"><span>Castable<span class="w"> Only</span></span></button>
       <button type="button" class="tog t-buff" data-act="toggle" data-key="buffs" aria-pressed="false" title="Show only spells that cut or regenerate mana"><span><span class="w">Mana </span>Buffs</span></button>
+      <button type="button" class="tog t-memo" data-act="toggle" data-key="memo" aria-pressed="false" title="Memory Slots: show only the spells you memorized">${icon("star", 12, "st-off")}${icon("starf", 12, "st-on")}<span>Memorized</span><b id="memoN" hidden></b></button>
     </div>
   </div>
   <div class="callout" id="callout" hidden></div>

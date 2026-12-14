@@ -130,6 +130,22 @@ export interface BoundSkillItem {
   path: string;
 }
 
+export type MageRank = "grand-archmage" | "archmage" | "mage";
+
+export interface GrimoireMage {
+  id: string;
+  handle: string;
+  name: string;
+  rank: MageRank;
+  title: string;
+  primarySchool: SpellSchool;
+  schools: SpellSchool[];
+  spellIds: string[];
+  totalMp: number;
+  profileUrl: string;
+  portraitUrl: string;
+}
+
 export interface EncounterStep {
   id: string;
   cue: string;
@@ -696,10 +712,123 @@ export interface GrimoireRenderInput {
   spells: GrimoireSpellItem[];
   encounters: GrimoireEncounter[];
   highlight?: GrimoireHighlight | null;
+  /** Hall of Mages & Archmages roster (derived from spell provenance) */
+  mages?: GrimoireMage[];
+  /** Curated Keeper favorites pinned by default */
+  favoriteIds?: string[];
+  /** When true, enables live community voting against /api/votes and /api/vote/:id */
+  votingEnabled?: boolean;
   /** Private Sanctum edition only: local git repos with Equip-Check + Mana-Overflow matcher */
   repos?: RepoProfile[];
   /** Private Sanctum edition only: installed local skills unified alongside spells */
   skills?: BoundSkillItem[];
+}
+
+const MAGE_PROFILES: Record<string, { handle: string; name: string; titleOverride?: string }> = {
+  voxyz_ai: { handle: "@Voxyz_ai", name: "Vox" },
+  poteto: { handle: "@poteto", name: "Lauren" },
+  tobi: { handle: "@tobi", name: "Tobi Lutke" },
+  coreyganim: { handle: "@coreyganim", name: "Corey Ganim" },
+  dhh: { handle: "@dhh", name: "DHH" },
+  davidsenra: { handle: "@davidsenra", name: "David Senra", titleOverride: "Archmage Chronicler" },
+  shannholmberg: { handle: "@shannholmberg", name: "Shann" },
+  alexfinn: { handle: "@AlexFinn", name: "Alex Finn" },
+  kuanyu: { handle: "@kuanyu", name: "phuaky", titleOverride: "Grimoire Keeper" },
+  ericzakariasson: { handle: "@ericzakariasson", name: "Eric Zakariasson" },
+  simon_mo_: { handle: "@simon_mo_", name: "Simon Mo" },
+  steveruizok: { handle: "@steveruizok", name: "Steve Ruiz" },
+  azolotov: { handle: "@azolotov", name: "Anton Zolotov" },
+  rlancemartin: { handle: "@RLanceMartin", name: "Lance Martin" },
+  mattpocockuk: { handle: "@mattpocockuk", name: "Matt Pocock" },
+  boringmarketer: { handle: "@boringmarketer", name: "The Boring Marketer" },
+  bebuu_ai: { handle: "@bebuu_ai", name: "Bebu" },
+  shpigford: { handle: "@Shpigford", name: "Josh Pigford" },
+  kleosoperator: { handle: "@KleosOperator", name: "Kleos" },
+  twoclipping: { handle: "@twoclipping", name: "Zero" },
+  everestchris6: { handle: "@everestchris6", name: "Chris" },
+  garrytan: { handle: "@garrytan", name: "Garry Tan" },
+  lifemaximised: { handle: "@lifemaximised", name: "Max" },
+  thekitze: { handle: "@thekitze", name: "Kitze" },
+  av1dlive: { handle: "@Av1dlive", name: "Avid" },
+};
+
+const RANK_ORDER: Record<MageRank, number> = {
+  "grand-archmage": 0,
+  archmage: 1,
+  mage: 2,
+};
+
+export function extractMageIdsFromSource(source: string): string[] {
+  const raw = (source || "").trim();
+  const handles = (raw.match(/@[A-Za-z0-9_]+/g) || []).map((h) => h.slice(1).toLowerCase());
+  if (handles.length) return Array.from(new Set(handles));
+  if (/^operator\b/i.test(raw)) return ["kuanyu"];
+  return [];
+}
+
+export function buildMagesRoster(
+  spells: GrimoireSpellItem[],
+  portraitBaseUrl = "./mages"
+): GrimoireMage[] {
+  const byId = new Map<string, { spells: GrimoireSpellItem[]; rawHandle: string }>();
+
+  for (const s of spells) {
+    if (s.public === false) continue;
+    const rawHandles = s.source.match(/@[A-Za-z0-9_]+/g) || [];
+    const ids = extractMageIdsFromSource(s.source);
+    for (const id of ids) {
+      const matchedRaw = rawHandles.find((h) => h.slice(1).toLowerCase() === id);
+      const rawHandle = matchedRaw || MAGE_PROFILES[id]?.handle || `@${id}`;
+      if (!byId.has(id)) byId.set(id, { spells: [], rawHandle });
+      byId.get(id)!.spells.push(s);
+    }
+  }
+
+  const mages: GrimoireMage[] = [];
+  for (const [id, entry] of byId.entries()) {
+    const profile = MAGE_PROFILES[id];
+    const handle = profile?.handle || entry.rawHandle;
+    const name = profile?.name || handle.replace(/^@/, "");
+    const sortedSpells = [...entry.spells].sort((a, b) => b.mp_cost - a.mp_cost || a.id.localeCompare(b.id));
+
+    const schoolCounts = new Map<SpellSchool, number>();
+    for (const s of sortedSpells) {
+      schoolCounts.set(s.school, (schoolCounts.get(s.school) || 0) + 1);
+    }
+    const schools = [...schoolCounts.entries()]
+      .sort((a, b) => b[1] - a[1] || SCHOOL_META[a[0]].order - SCHOOL_META[b[0]].order)
+      .map(([sc]) => sc);
+    const primarySchool: SpellSchool = schools[0] || "divination";
+
+    const count = sortedSpells.length;
+    const rank: MageRank = count >= 5 ? "grand-archmage" : count >= 2 ? "archmage" : "mage";
+    const rankLabel = rank === "grand-archmage" ? "Grand Archmage" : rank === "archmage" ? "Archmage" : "Mage";
+    const title = profile?.titleOverride
+      ? `${profile.titleOverride} · ${SCHOOL_META[primarySchool].label}`
+      : `${rankLabel} of ${SCHOOL_META[primarySchool].label}`;
+
+    mages.push({
+      id,
+      handle,
+      name,
+      rank,
+      title,
+      primarySchool,
+      schools,
+      spellIds: sortedSpells.map((s) => s.id),
+      totalMp: sortedSpells.reduce((acc, s) => acc + s.mp_cost, 0),
+      profileUrl: `https://x.com/${handle.replace(/^@/, "")}`,
+      portraitUrl: `${portraitBaseUrl.replace(/\/$/, "")}/${id}.webp`,
+    });
+  }
+
+  return mages.sort(
+    (a, b) =>
+      RANK_ORDER[a.rank] - RANK_ORDER[b.rank] ||
+      b.spellIds.length - a.spellIds.length ||
+      b.totalMp - a.totalMp ||
+      a.id.localeCompare(b.id)
+  );
 }
 
 export function evaluateEquipCheck(

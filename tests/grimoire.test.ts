@@ -1,9 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
   assertPublicClean,
+  buildMagesRoster,
   encounterPlays,
   evaluateEquipCheck,
   GRIMOIRE_ENCOUNTERS,
@@ -15,6 +16,7 @@ import {
 } from "../src/schema";
 import { buildPublicGrimoire } from "../src/build";
 import { renderGrimoireHtml } from "../src/grimoire-renderer";
+import worker from "../src/worker";
 
 const ROOT = resolve(import.meta.dir, "..");
 const SPELLS_DIR = join(ROOT, "spells");
@@ -82,11 +84,12 @@ describe("Grimoire (public standalone repo)", () => {
     expect(cliCheck.checks.map((c) => c.status)).toEqual(["missing", "missing"]);
   });
 
-  test("builds public Grimoire HTML with zero private leaks and full interactive shell", () => {
+  test("builds public Grimoire HTML with zero private leaks, 25 mages, voting, and favorites", () => {
     const tmp = mkdtempSync(join(tmpdir(), "grimoire-pub-"));
     try {
       const res = buildPublicGrimoire({ spellsDir: SPELLS_DIR, outDir: tmp });
       expect(res.spellCount).toBe(35);
+      expect(res.mageCount).toBe(25);
       expect(res.hasHighlight).toBe(true);
       const html = readFileSync(res.outPath, "utf8");
       assertPublicClean(html);
@@ -94,15 +97,68 @@ describe("Grimoire (public standalone repo)", () => {
       expect(html).toContain('id="spec"');
       expect(html).toContain('id="guideBtn"');
       expect(html).toContain('data-sort="new"');
+      expect(html).toContain('data-sort="votes"');
       expect(html).toContain("prose-to-code-ablation-audit");
       expect(html).toContain("messy-repo-deep-rip");
+      expect(html).toContain("ambitious-prompt-history-audit");
+      expect(html).toContain("voxyz_ai.webp");
       expect(html).toContain("60.5K");
       expect(html).not.toContain("Private Sanctum");
       expect(html).not.toContain("Repo Forge");
       expect(() => assertPublicClean("leak /Users/alice/secret-repo")).toThrow();
+
+      // Verify all 25 mage portraits were copied to dist/mages/
+      const mages = buildMagesRoster(loadSpellsFromDir(SPELLS_DIR).map(sanitizeSpellForPublic), "./mages");
+      expect(mages.find((m) => m.id === "voxyz_ai")?.rank).toBe("grand-archmage");
+      expect(mages.find((m) => m.id === "tobi")?.rank).toBe("archmage");
+      for (const m of mages) {
+        expect(existsSync(join(tmp, "mages", `${m.id}.webp`))).toBe(true);
+      }
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
+  });
+
+  test("worker voting API reads seeded votes, deduplicates per client, and supports toggle", async () => {
+    const store = new Map<string, string>();
+    const env = {
+      ASSETS: { fetch: async () => new Response("asset-ok") },
+      GRIMOIRE_VOTES: {
+        get: async (k: string) => store.get(k) ?? null,
+        put: async (k: string, v: string) => { store.set(k, v); },
+        delete: async (k: string) => { store.delete(k); },
+      },
+    };
+
+    const r0 = await worker.fetch(new Request("https://grimoire.phuaky.com/api/votes"), env);
+    expect(r0.status).toBe(200);
+    const j0 = (await r0.json()) as { votes: Record<string, number> };
+    expect(j0.votes["ambitious-prompt-history-audit"]).toBe(1);
+
+    const headers = { "cf-connecting-ip": "203.0.113.10", "user-agent": "test-agent" };
+    const r1 = await worker.fetch(
+      new Request("https://grimoire.phuaky.com/api/vote/messy-repo-deep-rip", { method: "POST", headers, body: JSON.stringify({ delta: 1 }) }),
+      env
+    );
+    const j1 = (await r1.json()) as { count: number; voted: boolean };
+    expect(j1.count).toBe(1);
+    expect(j1.voted).toBe(true);
+
+    // Duplicate +1 from same client stays idempotent
+    const rDup = await worker.fetch(
+      new Request("https://grimoire.phuaky.com/api/vote/messy-repo-deep-rip", { method: "POST", headers, body: JSON.stringify({ delta: 1 }) }),
+      env
+    );
+    expect(((await rDup.json()) as { count: number }).count).toBe(1);
+
+    // Toggle -1 removes vote cleanly
+    const r2 = await worker.fetch(
+      new Request("https://grimoire.phuaky.com/api/vote/messy-repo-deep-rip", { method: "POST", headers, body: JSON.stringify({ delta: -1 }) }),
+      env
+    );
+    const j2 = (await r2.json()) as { count: number; voted: boolean };
+    expect(j2.count).toBe(0);
+    expect(j2.voted).toBe(false);
   });
 
   test("renders Private Sanctum mode with Sanctum spells, Repo Forge, and Bound Skills", () => {
