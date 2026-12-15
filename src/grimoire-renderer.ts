@@ -1365,7 +1365,7 @@ function renderMages() {
   var forged = P.filter(function (p) { return magesOf[p.id]; }).length;
   var schools = SCHOOL_IDS.filter(function (x) { return M.some(function (m) { return m.schools.indexOf(x) >= 0; }); });
   specEl.innerHTML = '<div class="pad hall"><header class="hall-head"><div><p class="eyebrow">Provenance</p><h1>Hall of Mages &amp; Archmages</h1>' +
-    '<p class="lede">' + M.length + " casters behind the " + forged + " spells in this codex. Tobi Lutke holds the Grand Archmage seat.</p></div>" +
+    '<p class="lede">' + M.length + " casters behind the " + forged + " spells in this codex. Tobi Lutke holds the Grand Archmage seat; Archmage rank is earned by spell originators.</p></div>" +
     '<label class="search">' + ico("search", 14) + '<input type="search" id="mageQ" placeholder="Search mages, schools, spells" aria-label="Search mages" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(mg.q) + '"><kbd>/</kbd></label></header>' +
     '<div class="mg-bar"><div class="pills" role="group" aria-label="Filter by rank">' + [["all", "All", M.length], ["arch", "Archmages", arch], ["mage", "Mages", M.length - arch]].map(function (r) {
       return '<button type="button" class="pill" data-act="mrank" data-rank="' + r[0] + '">' + r[1] + " <b>" + r[2] + "</b></button>";

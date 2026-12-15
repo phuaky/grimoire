@@ -114,9 +114,17 @@ describe("Grimoire (public standalone repo)", () => {
       expect(mages[0]?.rank).toBe("grand-archmage");
       expect(mages[0]?.spellIds.length).toBe(6);
       expect(mages.filter((m) => m.rank === "grand-archmage").map((m) => m.id)).toEqual(["tobi"]);
-      expect(mages.find((m) => m.id === "brian_armstrong")?.rank).toBe("archmage");
+      expect(mages.filter((m) => m.rank === "archmage").map((m) => m.id).sort()).toEqual([
+        "brian_armstrong",
+        "dhh",
+        "kuanyu",
+        "poteto",
+      ]);
       expect(mages.find((m) => m.id === "luke10ferrari")?.rank).toBe("mage");
       expect(mages.find((m) => m.id === "voxyz_ai")?.rank).toBe("mage");
+      expect(mages.find((m) => m.id === "coreyganim")?.rank).toBe("mage");
+      expect(mages.find((m) => m.id === "alexfinn")?.rank).toBe("mage");
+      expect(mages.find((m) => m.id === "shannholmberg")?.rank).toBe("mage");
       // Podcast hosts / clip sharers credited as "(via @handle)" are relays, not spell authors.
       expect(mages.some((m) => m.id === "davidsenra")).toBe(false);
       expect(mages.some((m) => m.id === "azolotov")).toBe(false);

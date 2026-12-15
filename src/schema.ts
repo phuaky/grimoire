@@ -737,31 +737,36 @@ const MAGE_PROFILES: Record<
   string,
   { handle: string; name: string; titleOverride?: string; rankOverride?: MageRank; deprioritize?: boolean }
 > = {
+  // Grand Archmage & Archmages: earned explicitly by real builders who originate spells.
   tobi: { handle: "@tobi", name: "Tobi Lutke", rankOverride: "grand-archmage" },
-  brian_armstrong: { handle: "@brian_armstrong", name: "Brian Armstrong" },
-  poteto: { handle: "@poteto", name: "Lauren" },
-  dhh: { handle: "@dhh", name: "DHH" },
-  coreyganim: { handle: "@coreyganim", name: "Corey Ganim" },
-  shannholmberg: { handle: "@shannholmberg", name: "Shann" },
-  alexfinn: { handle: "@AlexFinn", name: "Alex Finn" },
-  kuanyu: { handle: "@kuanyu", name: "phuaky", titleOverride: "Grimoire Keeper" },
-  voxyz_ai: { handle: "@Voxyz_ai", name: "Vox", rankOverride: "mage", titleOverride: "Scribe", deprioritize: true },
-  luke10ferrari: { handle: "@luke10ferrari", name: "Luca Ferrari" },
+  poteto: { handle: "@poteto", name: "Lauren", rankOverride: "archmage" },
+  brian_armstrong: { handle: "@brian_armstrong", name: "Brian Armstrong", rankOverride: "archmage" },
+  dhh: { handle: "@dhh", name: "DHH", rankOverride: "archmage" },
+  kuanyu: { handle: "@kuanyu", name: "phuaky", rankOverride: "archmage", titleOverride: "Grimoire Keeper" },
+
+  // Builder Mages (originators & practitioners)
+  garrytan: { handle: "@garrytan", name: "Garry Tan" },
   ericzakariasson: { handle: "@ericzakariasson", name: "Eric Zakariasson" },
-  simon_mo_: { handle: "@simon_mo_", name: "Simon Mo" },
+  luke10ferrari: { handle: "@luke10ferrari", name: "Luca Ferrari" },
   steveruizok: { handle: "@steveruizok", name: "Steve Ruiz" },
   rlancemartin: { handle: "@RLanceMartin", name: "Lance Martin" },
   mattpocockuk: { handle: "@mattpocockuk", name: "Matt Pocock" },
-  boringmarketer: { handle: "@boringmarketer", name: "The Boring Marketer" },
-  bebuu_ai: { handle: "@bebuu_ai", name: "Bebu" },
+  simon_mo_: { handle: "@simon_mo_", name: "Simon Mo" },
   shpigford: { handle: "@Shpigford", name: "Josh Pigford" },
+  thekitze: { handle: "@thekitze", name: "Kitze" },
+  everestchris6: { handle: "@everestchris6", name: "Chris" },
+  shannholmberg: { handle: "@shannholmberg", name: "Shann" },
+  coreyganim: { handle: "@coreyganim", name: "Corey Ganim" },
+  alexfinn: { handle: "@AlexFinn", name: "Alex Finn" },
   kleosoperator: { handle: "@KleosOperator", name: "Kleos" },
   twoclipping: { handle: "@twoclipping", name: "Zero" },
-  everestchris6: { handle: "@everestchris6", name: "Chris" },
-  garrytan: { handle: "@garrytan", name: "Garry Tan" },
   lifemaximised: { handle: "@lifemaximised", name: "Max" },
-  thekitze: { handle: "@thekitze", name: "Kitze" },
   av1dlive: { handle: "@Av1dlive", name: "Avid" },
+
+  // Scribes / Curators / Reposters: never Archmage, sorted after original builders
+  voxyz_ai: { handle: "@Voxyz_ai", name: "Vox", rankOverride: "mage", titleOverride: "Scribe", deprioritize: true },
+  bebuu_ai: { handle: "@bebuu_ai", name: "Bebu", rankOverride: "mage", titleOverride: "Scribe", deprioritize: true },
+  boringmarketer: { handle: "@boringmarketer", name: "The Boring Marketer", rankOverride: "mage", titleOverride: "Scribe", deprioritize: true },
 };
 
 const RANK_ORDER: Record<MageRank, number> = {
@@ -821,9 +826,8 @@ export function buildMagesRoster(
       .map(([sc]) => sc);
     const primarySchool: SpellSchool = schools[0] || "divination";
 
-    const count = sortedSpells.length;
-    // Grand Archmage is an explicit honor (Tobi Lutke) — raw post volume alone never hijacks the seat.
-    const rank: MageRank = profile?.rankOverride ?? (count >= 2 ? "archmage" : "mage");
+    // Archmage & Grand Archmage are explicit honors for spell originators — raw tweet volume never auto-promotes.
+    const rank: MageRank = profile?.rankOverride ?? "mage";
     const rankLabel = rank === "grand-archmage" ? "Grand Archmage" : rank === "archmage" ? "Archmage" : "Mage";
     const title = profile?.titleOverride
       ? `${profile.titleOverride} · ${SCHOOL_META[primarySchool].label}`
