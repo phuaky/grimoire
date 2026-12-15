@@ -22,9 +22,9 @@ const ROOT = resolve(import.meta.dir, "..");
 const SPELLS_DIR = join(ROOT, "spells");
 
 describe("Grimoire (public standalone repo)", () => {
-  test("all 35 canonical public spell markdown files are clean and have valid RPG stats", () => {
+  test("all 37 canonical public spell markdown files are clean and have valid RPG stats", () => {
     const spells = loadSpellsFromDir(SPELLS_DIR);
-    expect(spells.length).toBe(35);
+    expect(spells.length).toBe(37);
 
     const ids = new Set(spells.map((s) => s.id));
     const validSchools = new Set(Object.keys(SCHOOL_META));
@@ -88,7 +88,7 @@ describe("Grimoire (public standalone repo)", () => {
     const tmp = mkdtempSync(join(tmpdir(), "grimoire-pub-"));
     try {
       const res = buildPublicGrimoire({ spellsDir: SPELLS_DIR, outDir: tmp });
-      expect(res.spellCount).toBe(35);
+      expect(res.spellCount).toBe(37);
       expect(res.mageCount).toBe(25);
       expect(res.hasHighlight).toBe(true);
       const html = readFileSync(res.outPath, "utf8");
@@ -107,10 +107,12 @@ describe("Grimoire (public standalone repo)", () => {
       expect(html).not.toContain("Repo Forge");
       expect(() => assertPublicClean("leak /Users/alice/secret-repo")).toThrow();
 
-      // Verify all 25 mage portraits were copied to dist/mages/
+      // Verify all 25 mage portraits were copied to dist/mages/ and Tobi Lutke holds Grand Archmage
       const mages = buildMagesRoster(loadSpellsFromDir(SPELLS_DIR).map(sanitizeSpellForPublic), "./mages");
-      expect(mages.find((m) => m.id === "voxyz_ai")?.rank).toBe("grand-archmage");
-      expect(mages.find((m) => m.id === "tobi")?.rank).toBe("archmage");
+      expect(mages[0]?.id).toBe("tobi");
+      expect(mages[0]?.rank).toBe("grand-archmage");
+      expect(mages.filter((m) => m.rank === "grand-archmage").map((m) => m.id)).toEqual(["tobi"]);
+      expect(mages.find((m) => m.id === "voxyz_ai")?.rank).toBe("mage");
       for (const m of mages) {
         expect(existsSync(join(tmp, "mages", `${m.id}.webp`))).toBe(true);
       }
@@ -221,6 +223,6 @@ describe("Grimoire (public standalone repo)", () => {
       return out;
     };
     const files = walk(SPELLS_DIR);
-    expect(files.filter((f) => f.endsWith(".md")).length).toBe(35);
+    expect(files.filter((f) => f.endsWith(".md")).length).toBe(37);
   });
 });

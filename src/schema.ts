@@ -363,6 +363,7 @@ export const GRIMOIRE_ENCOUNTERS: GrimoireEncounter[] = [
       { id: "cracked-friend-10x-speed", cue: "Hot path feels maxed", why: "Give it a benchmark and let it hunt algorithmic and allocation breakthroughs for a 5x–10x speedup." },
       { id: "new-tool-codebase-audit", cue: "New model dropped", why: "Researches a new release and maps the top 3 concrete upgrades onto your repo." },
       { id: "reverse-ambitious-prompt", cue: "No target in mind", why: "Uses your full project history to surface 3 high-upside breakthroughs you are overlooking." },
+      { id: "currier-speed-magic-words-audit", cue: "Moving too slow?", why: "Audits repos, deal logs, and copy against NFX's 8-day speed bar, zero market risk, and upstream magic words." },
       { id: "google-ai-plan-perks-audit", cue: "Unused AI perks", why: "Finds hidden Mana Flasks (credits, GPUs, tools) in top-tier subscriptions and maps them to repos." },
     ],
   },
@@ -377,6 +378,7 @@ export const GRIMOIRE_ENCOUNTERS: GrimoireEncounter[] = [
       { id: "four-line-opening-contract", cue: "Every task", why: "Passive opener: source of truth, target slot, pass bar, stop gate. Kills micro-approval ping-pong." },
       { id: "opus-fable-advisor-tree", cue: "Rework agent tree", why: "Wires a main builder, read-only search/test specialists, and a frontier advisor at key gates." },
       { id: "ambitious-prompt-history-audit", cue: "Am I micromanaging?", why: "Clusters your real prompt history to catch cramped instructions and rewrite them to high ambition." },
+      { id: "transcript-to-operator-audit", cue: "Operator podcast", why: "Compiles any founder or investor transcript into a self-contained failure-mode and PDI diagnostic prompt." },
       { id: "agent-friendly-refactor", cue: "Same fix twice", why: "Converts recurring agent mistakes into hard types, lints, and tests so you stop repeating yourself." },
       { id: "agent-harness-efficiency", cue: "High token burn", why: "Cuts price-weighted token cost per completed task via prompt caching, tool pruning, and compaction." },
       { id: "second-brain-conflict-rules", cue: "Context drift", why: "Passive rune: agent reads company + personal notes first and quotes any contradiction before editing." },
@@ -724,16 +726,19 @@ export interface GrimoireRenderInput {
   skills?: BoundSkillItem[];
 }
 
-const MAGE_PROFILES: Record<string, { handle: string; name: string; titleOverride?: string }> = {
-  voxyz_ai: { handle: "@Voxyz_ai", name: "Vox" },
+const MAGE_PROFILES: Record<
+  string,
+  { handle: string; name: string; titleOverride?: string; rankOverride?: MageRank; deprioritize?: boolean }
+> = {
+  tobi: { handle: "@tobi", name: "Tobi Lutke", rankOverride: "grand-archmage" },
   poteto: { handle: "@poteto", name: "Lauren" },
-  tobi: { handle: "@tobi", name: "Tobi Lutke" },
-  coreyganim: { handle: "@coreyganim", name: "Corey Ganim" },
   dhh: { handle: "@dhh", name: "DHH" },
+  coreyganim: { handle: "@coreyganim", name: "Corey Ganim" },
   davidsenra: { handle: "@davidsenra", name: "David Senra", titleOverride: "Archmage Chronicler" },
   shannholmberg: { handle: "@shannholmberg", name: "Shann" },
   alexfinn: { handle: "@AlexFinn", name: "Alex Finn" },
   kuanyu: { handle: "@kuanyu", name: "phuaky", titleOverride: "Grimoire Keeper" },
+  voxyz_ai: { handle: "@Voxyz_ai", name: "Vox", rankOverride: "mage", titleOverride: "Scribe", deprioritize: true },
   ericzakariasson: { handle: "@ericzakariasson", name: "Eric Zakariasson" },
   simon_mo_: { handle: "@simon_mo_", name: "Simon Mo" },
   steveruizok: { handle: "@steveruizok", name: "Steve Ruiz" },
@@ -801,7 +806,8 @@ export function buildMagesRoster(
     const primarySchool: SpellSchool = schools[0] || "divination";
 
     const count = sortedSpells.length;
-    const rank: MageRank = count >= 5 ? "grand-archmage" : count >= 2 ? "archmage" : "mage";
+    // Grand Archmage is an explicit honor (Tobi Lutke) — raw post volume alone never hijacks the seat.
+    const rank: MageRank = profile?.rankOverride ?? (count >= 2 ? "archmage" : "mage");
     const rankLabel = rank === "grand-archmage" ? "Grand Archmage" : rank === "archmage" ? "Archmage" : "Mage";
     const title = profile?.titleOverride
       ? `${profile.titleOverride} · ${SCHOOL_META[primarySchool].label}`
@@ -825,6 +831,7 @@ export function buildMagesRoster(
   return mages.sort(
     (a, b) =>
       RANK_ORDER[a.rank] - RANK_ORDER[b.rank] ||
+      (MAGE_PROFILES[a.id]?.deprioritize ? 1 : 0) - (MAGE_PROFILES[b.id]?.deprioritize ? 1 : 0) ||
       b.spellIds.length - a.spellIds.length ||
       b.totalMp - a.totalMp ||
       a.id.localeCompare(b.id)
