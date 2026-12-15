@@ -34,4 +34,4 @@ Hey, my really cracked engineering friend had a look at what we're doing here an
 
 ## Notes
 
-Verbatim prompt shared by Tobi Lütke on the Founders podcast with David Senra and DHH. Setting an extreme 10x existence proof without prescribing implementation hints forces the agent out of timid local micro-optimizations into structural and algorithmic speedups (often landing 5x-6x faster on already-tuned code). Pair with a real benchmark and existing test suite so every speedup is measured and verified.
+Verbatim prompt shared by Tobi Lutke on the David Senra podcast with DHH (https://www.youtube.com/watch?v=AabK-NTWK5s&t=1199, ~19:59). Setting an extreme 10x existence proof without prescribing implementation hints forces the agent out of timid local micro-optimizations into structural and algorithmic speedups (often landing 5x-6x faster on already-tuned code). Pair with a real benchmark and existing test suite so every speedup is measured and verified.

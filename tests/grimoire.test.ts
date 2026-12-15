@@ -7,6 +7,7 @@ import {
   buildMagesRoster,
   encounterPlays,
   evaluateEquipCheck,
+  extractMageIdsFromSource,
   GRIMOIRE_ENCOUNTERS,
   loadSpellsFromDir,
   publicSortDate,
@@ -22,9 +23,9 @@ const ROOT = resolve(import.meta.dir, "..");
 const SPELLS_DIR = join(ROOT, "spells");
 
 describe("Grimoire (public standalone repo)", () => {
-  test("all 37 canonical public spell markdown files are clean and have valid RPG stats", () => {
+  test("all 43 canonical public spell markdown files are clean and have valid RPG stats", () => {
     const spells = loadSpellsFromDir(SPELLS_DIR);
-    expect(spells.length).toBe(37);
+    expect(spells.length).toBe(43);
 
     const ids = new Set(spells.map((s) => s.id));
     const validSchools = new Set(Object.keys(SCHOOL_META));
@@ -88,7 +89,7 @@ describe("Grimoire (public standalone repo)", () => {
     const tmp = mkdtempSync(join(tmpdir(), "grimoire-pub-"));
     try {
       const res = buildPublicGrimoire({ spellsDir: SPELLS_DIR, outDir: tmp });
-      expect(res.spellCount).toBe(37);
+      expect(res.spellCount).toBe(43);
       expect(res.mageCount).toBe(25);
       expect(res.hasHighlight).toBe(true);
       const html = readFileSync(res.outPath, "utf8");
@@ -107,12 +108,26 @@ describe("Grimoire (public standalone repo)", () => {
       expect(html).not.toContain("Repo Forge");
       expect(() => assertPublicClean("leak /Users/alice/secret-repo")).toThrow();
 
-      // Verify all 25 mage portraits were copied to dist/mages/ and Tobi Lutke holds Grand Archmage
+      // Verify all 25 mage portraits (via-relays excluded) were copied to dist/mages/ and Tobi Lutke holds Grand Archmage
       const mages = buildMagesRoster(loadSpellsFromDir(SPELLS_DIR).map(sanitizeSpellForPublic), "./mages");
       expect(mages[0]?.id).toBe("tobi");
       expect(mages[0]?.rank).toBe("grand-archmage");
+      expect(mages[0]?.spellIds.length).toBe(6);
       expect(mages.filter((m) => m.rank === "grand-archmage").map((m) => m.id)).toEqual(["tobi"]);
+      expect(mages.find((m) => m.id === "brian_armstrong")?.rank).toBe("archmage");
+      expect(mages.find((m) => m.id === "luke10ferrari")?.rank).toBe("mage");
       expect(mages.find((m) => m.id === "voxyz_ai")?.rank).toBe("mage");
+      // Podcast hosts / clip sharers credited as "(via @handle)" are relays, not spell authors.
+      expect(mages.some((m) => m.id === "davidsenra")).toBe(false);
+      expect(mages.some((m) => m.id === "azolotov")).toBe(false);
+      expect(mages.find((m) => m.id === "dhh")).toBeDefined();
+      expect(mages.find((m) => m.id === "tobi")?.spellIds).toContain("ambitious-prompt-history-audit");
+      expect(extractMageIdsFromSource("@tobi & @dhh (via @davidsenra)")).toEqual(["tobi", "dhh"]);
+      expect(extractMageIdsFromSource("@tobi (VIA @davidsenra)")).toEqual(["tobi"]);
+      expect(extractMageIdsFromSource("operator")).toEqual(["kuanyu"]);
+      // Full attribution stays on the spell card; the via handle renders as plain text, not a broken #mages/ link.
+      expect(html).toContain("(via @davidsenra)");
+      expect(html).not.toContain("davidsenra.webp");
       for (const m of mages) {
         expect(existsSync(join(tmp, "mages", `${m.id}.webp`))).toBe(true);
       }
@@ -223,6 +238,6 @@ describe("Grimoire (public standalone repo)", () => {
       return out;
     };
     const files = walk(SPELLS_DIR);
-    expect(files.filter((f) => f.endsWith(".md")).length).toBe(37);
+    expect(files.filter((f) => f.endsWith(".md")).length).toBe(43);
   });
 });

@@ -266,6 +266,7 @@ export const DEEP_RIP_IDS = new Set([
   "hillclimb-audit",
   "cracked-friend-10x-speed",
   "implicit-state-machines-tla",
+  "verification-first-rewrite",
 ]);
 
 export const QUICK_PASS_IDS = new Set([
@@ -315,6 +316,7 @@ export const GRIMOIRE_ENCOUNTERS: GrimoireEncounter[] = [
       { id: "accountable-repo-owner", cue: "Process mess", why: "31-point owner sweep for scattered docs, flaky checks, and agent friction." },
       { id: "prompt-antipattern-audit", cue: "Bloated rules", why: "Audits CLAUDE.md and skills, tagging rules KEEP / REWRITE / MOVE / DELETE before touching files." },
       { id: "prose-to-code-ablation-audit", cue: "Prove what to cut", why: "Turns enforceable prose into lints/tests, then runs a blinded A/B/C ablation to prune non-earning docs." },
+      { id: "corporate-raider-hit-piece", cue: "Sunk-cost pride", why: "Read-only corporate raider audit: writes a ruthless hit piece on your own past work and a day-one turnaround list." },
       { id: "agent-harness-efficiency", cue: "Runs burn too much MP", why: "Maps your agent harness and cuts price-weighted token cost per completed task without quality loss." },
     ],
   },
@@ -328,6 +330,9 @@ export const GRIMOIRE_ENCOUNTERS: GrimoireEncounter[] = [
     steps: [
       { id: "canonical-id-bug-hunt", cue: "Before shipping", why: "Finds objects matched by fragile display names instead of stable canonical IDs and writes repro scripts." },
       { id: "implicit-state-machines-tla", cue: "Stateful / async flows", why: "Extracts hidden state machines from scattered booleans and model-checks impossible states and races." },
+      { id: "blast-radius-bug-triage", cue: "User hit a bug", why: "Checks support & error prevalence first, root-causes in code, proposes a tested fix, and drafts the owner handoff." },
+      { id: "feedback-top5-workers", cue: "Scattered complaints", why: "Sweeps support, reviews, and errors into a ranked top-5 issue list and fires up one worker per approved issue." },
+      { id: "reviewer-mock-rehearsal", cue: "Before a big review", why: "Mines a reviewer's past comments to predict what they will flag on your diff or proposal before the real meeting." },
       { id: "agent-friendly-refactor", cue: "Same mistake again", why: "Mines git history and sessions for repeat pitfalls, then locks them out with types, lints, and tests." },
       { id: "messy-repo-deep-rip", cue: "Broad sweep", why: "Audits the whole repo with the app open in Chrome, fixing high-confidence bugs and listing the rest." },
       { id: "weekly-harsh-1on1", cue: "Review my week", why: "Read-only tech-lead audit of 7 days of git commits and sessions: velocity vs busywork and landmines." },
@@ -360,6 +365,7 @@ export const GRIMOIRE_ENCOUNTERS: GrimoireEncounter[] = [
       { id: "messy-repo-deep-rip", cue: "No metric, old repo", why: "The flagship Mana Overflow ritual. Point at an older repo on a fresh branch and let it rip." },
       { id: "hillclimb-audit", cue: "Want an eval loop", why: "Read-only 5-gate audit deciding where hillclimbing/RL truly applies and outputting an oracle spec." },
       { id: "bounded-scoreboard-swarm", cue: "Have a scoreboard", why: "Summons 1 bounded wave of 3–5 parallel workers tied to a real scoreboard without runaway loops." },
+      { id: "verification-first-rewrite", cue: "Patching keeps failing", why: "Writes the executable acceptance oracle and traffic replay first, then rebuilds the module net-new against it." },
       { id: "cracked-friend-10x-speed", cue: "Hot path feels maxed", why: "Give it a benchmark and let it hunt algorithmic and allocation breakthroughs for a 5x–10x speedup." },
       { id: "new-tool-codebase-audit", cue: "New model dropped", why: "Researches a new release and maps the top 3 concrete upgrades onto your repo." },
       { id: "reverse-ambitious-prompt", cue: "No target in mind", why: "Uses your full project history to surface 3 high-upside breakthroughs you are overlooking." },
@@ -383,6 +389,7 @@ export const GRIMOIRE_ENCOUNTERS: GrimoireEncounter[] = [
       { id: "agent-harness-efficiency", cue: "High token burn", why: "Cuts price-weighted token cost per completed task via prompt caching, tool pruning, and compaction." },
       { id: "second-brain-conflict-rules", cue: "Context drift", why: "Passive rune: agent reads company + personal notes first and quotes any contradiction before editing." },
       { id: "lighten-cognitive-load", cue: "Too many threads", why: "Proposes systems, routines, and subagents that keep output high while slashing mental overhead." },
+      { id: "lead-agent-decision-queue", cue: "Give an agent a job", why: "Assigns one standing area owner that proposes top 5 opportunities and reports only via a prioritized yes/no queue." },
       { id: "chief-of-staff-bootstrap", cue: "New persistent bot", why: "Makes a bot draft its own charter, prompt, and minimal org chart instead of over-engineering upfront." },
     ],
   },
@@ -731,18 +738,18 @@ const MAGE_PROFILES: Record<
   { handle: string; name: string; titleOverride?: string; rankOverride?: MageRank; deprioritize?: boolean }
 > = {
   tobi: { handle: "@tobi", name: "Tobi Lutke", rankOverride: "grand-archmage" },
+  brian_armstrong: { handle: "@brian_armstrong", name: "Brian Armstrong" },
   poteto: { handle: "@poteto", name: "Lauren" },
   dhh: { handle: "@dhh", name: "DHH" },
   coreyganim: { handle: "@coreyganim", name: "Corey Ganim" },
-  davidsenra: { handle: "@davidsenra", name: "David Senra", titleOverride: "Archmage Chronicler" },
   shannholmberg: { handle: "@shannholmberg", name: "Shann" },
   alexfinn: { handle: "@AlexFinn", name: "Alex Finn" },
   kuanyu: { handle: "@kuanyu", name: "phuaky", titleOverride: "Grimoire Keeper" },
   voxyz_ai: { handle: "@Voxyz_ai", name: "Vox", rankOverride: "mage", titleOverride: "Scribe", deprioritize: true },
+  luke10ferrari: { handle: "@luke10ferrari", name: "Luca Ferrari" },
   ericzakariasson: { handle: "@ericzakariasson", name: "Eric Zakariasson" },
   simon_mo_: { handle: "@simon_mo_", name: "Simon Mo" },
   steveruizok: { handle: "@steveruizok", name: "Steve Ruiz" },
-  azolotov: { handle: "@azolotov", name: "Anton Zolotov" },
   rlancemartin: { handle: "@RLanceMartin", name: "Lance Martin" },
   mattpocockuk: { handle: "@mattpocockuk", name: "Matt Pocock" },
   boringmarketer: { handle: "@boringmarketer", name: "The Boring Marketer" },
@@ -763,8 +770,17 @@ const RANK_ORDER: Record<MageRank, number> = {
   mage: 2,
 };
 
+/**
+ * Removes `(via @handle)` segments. Podcast hosts and clip sharers who relay a
+ * spell are credited in `source` but are not its authors, so they never enter
+ * the Hall of Mages.
+ */
+export function stripViaAttribution(source: string): string {
+  return (source || "").replace(/\(\s*via\b[^)]*\)/gi, " ").replace(/\s+/g, " ").trim();
+}
+
 export function extractMageIdsFromSource(source: string): string[] {
-  const raw = (source || "").trim();
+  const raw = stripViaAttribution(source);
   const handles = (raw.match(/@[A-Za-z0-9_]+/g) || []).map((h) => h.slice(1).toLowerCase());
   if (handles.length) return Array.from(new Set(handles));
   if (/^operator\b/i.test(raw)) return ["kuanyu"];
@@ -779,7 +795,7 @@ export function buildMagesRoster(
 
   for (const s of spells) {
     if (s.public === false) continue;
-    const rawHandles = s.source.match(/@[A-Za-z0-9_]+/g) || [];
+    const rawHandles = stripViaAttribution(s.source).match(/@[A-Za-z0-9_]+/g) || [];
     const ids = extractMageIdsFromSource(s.source);
     for (const id of ids) {
       const matchedRaw = rawHandles.find((h) => h.slice(1).toLowerCase() === id);

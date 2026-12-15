@@ -44,4 +44,4 @@ End with my top 3 recurring prompting blind spots and 1 copy-pasteable prompt I 
 
 ## Notes
 
-Distilled from Tobi Lütke's Founders podcast breakdown of "insufficiently ambitious prompting" (pulling an engineer's full prompt history, clustering it, and showing where preconceived assumptions constrained the model) combined with DHH's "PDI" (Please Do Investigate) mission-statement prompting.
+Distilled from Tobi Lutke's David Senra podcast breakdown of "insufficiently ambitious prompting" (https://www.youtube.com/watch?v=w0oOxs0WKNk&t=2154, ~35:54 — pulling an engineer's full prompt history, clustering it, and showing where preconceived assumptions constrained the model) combined with DHH's "PDI" (Please Do Investigate) mission-statement prompting (https://www.youtube.com/watch?v=AabK-NTWK5s&t=1168, ~19:28: "this should be faster... I don't want to project manage. I want a PDI.").

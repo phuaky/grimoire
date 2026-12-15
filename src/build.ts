@@ -84,7 +84,12 @@ export function buildPublicGrimoire(options?: {
   if (existsSync(assetsDir)) {
     const destMages = join(outDir, "mages");
     mkdirSync(destMages, { recursive: true });
-    cpSync(assetsDir, destMages, { recursive: true });
+    for (const m of mages) {
+      const srcFile = join(assetsDir, `${m.id}.webp`);
+      if (existsSync(srcFile)) {
+        cpSync(srcFile, join(destMages, `${m.id}.webp`));
+      }
+    }
   }
 
   return {
