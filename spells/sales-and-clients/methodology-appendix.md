@@ -15,7 +15,7 @@ power: high-leverage
 encounters: ["demos-docs"]
 model_int: any
 requires: ["none"]
-combos: ["orwell-writing-rules"]
+combos: ["transcript-to-operator-audit"]
 purpose: "Make every data-backed client report, audit, or PDF 100% reproducible by appending verbatim queries, signal choices, derivation math, rebuild command, and known gaps."
 when_to_use: "Whenever generating a diagnostic report, client audit, quantitative memo, or partner PDF."
 best_for: ["client-delivery","diagnostics","reports","data-analysis"]

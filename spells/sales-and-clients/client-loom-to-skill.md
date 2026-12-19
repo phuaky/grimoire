@@ -24,6 +24,8 @@ source: "@coreyganim"
 source_url: "https://x.com/coreyganim/status/2100895357672837153"
 tweet_id: "2100895357672837153"
 added: "2026-11-28"
+archived: true
+archive_reason: "Superseded by Non-Tech Clerk Demo-to-Product and Post-Call Close Pack."
 ---
 
 # Client Loom Walkthrough → SOP → Automated Skill

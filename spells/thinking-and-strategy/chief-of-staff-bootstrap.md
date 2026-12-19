@@ -24,6 +24,8 @@ source: "@coreyganim"
 source_url: "https://x.com/coreyganim/status/2099808193178485185"
 tweet_id: "2099808193178485185"
 added: "2026-11-28"
+archived: true
+archive_reason: "Superseded by Brian Armstrong Lead Agent Decision Queue and Pre-Emptive CoS Attack."
 ---
 
 # Chief-of-Staff Bot Self-Bootstrap

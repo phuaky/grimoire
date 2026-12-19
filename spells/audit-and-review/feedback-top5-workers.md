@@ -24,11 +24,14 @@ source: "@brian_armstrong (via @davidsenra)"
 source_url: "https://www.youtube.com/watch?v=NuoEkfIkKX4&t=3505"
 tweet_id: "2123068714765697531"
 added: "2026-12-15"
+variables: [{"name":"repo_path","label":"Product Repo or Feedback Dir","default":"this repository"}]
 ---
 
 # Feedback Sweep → Top 5 Issues → Fire Up Workers
 
 ## Prompt
+
+Target scope: {{repo_path}}
 
 Go look at all the feedback for this product: support transcripts and tickets, app-store reviews, social replies, production errors and logs, and the issue tracker. Summarize it and bring me back the top five issues.
 

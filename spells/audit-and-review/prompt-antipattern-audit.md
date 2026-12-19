@@ -25,6 +25,8 @@ source: "@RLanceMartin"
 source_url: "https://x.com/RLanceMartin/status/2102575471502528989"
 tweet_id: "2102575471502528989"
 added: "2026-11-28"
+archived: true
+archive_reason: "Merged with repo-navigability-retro into claudemd-session-friction-pruner."
 ---
 
 # CLAUDE.md, Skills & Prompts Anti-Pattern Audit

@@ -1,6 +1,6 @@
 # Grimoire
 
-An RPG-indexed spellbook of field-tested prompts for coding agents. Every spell carries real token-cost (`MP`), Mana Reserve tier, safety Ward, and Equip Requirements so you can choose the right prompt for the problem in seconds.
+An RPG-indexed spellbook of prompts for coding agents. Every spell carries real token-cost (`MP`), Mana Reserve tier, safety Ward, and Equip Requirements so you can choose the right prompt for the problem in seconds.
 
 Live site: [grimoire.phuaky.com](https://grimoire.phuaky.com)
 
@@ -37,3 +37,19 @@ bun run deploy
 - **Mana Reserve:** Minimum context and quota pool (`apprentice <= 60 MP`, `mage <= 250 MP`, `archmage > 250 MP`).
 - **Ward:** Edit safety (`read-only`, `plan-first`, `branch-required`).
 - **Equip Requirements:** Concrete prerequisites (`live-browser`, `benchmark`, `fresh-branch`, `git-history`, `agent-docs`).
+
+## Verification Status
+
+Each spell carries one of three tiers. Read the tier before you trust a spell.
+
+- **Crucible-Proven:** scored against a seeded benchmark in `crucible/`. Today this is 1 spell: `implicit-state-machines-tla`.
+- **Field-Tested:** marked by the keeper after repeated real use. Today this is 0 spells.
+- **Unverified:** collected and structured, not yet measured. Today this is every other spell.
+
+The `MP` cost on each spell is an estimate, not a measurement.
+
+## License and Attribution
+
+The code and the compilation are released under the MIT License. See `LICENSE`.
+
+Many prompts are adapted from public posts. Each spell names its origin in `source` and `source_url`. Credit for the original idea belongs to those authors. To request a correction or removal, open an issue.

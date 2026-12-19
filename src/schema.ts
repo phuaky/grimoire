@@ -40,8 +40,87 @@ export type EquipRequirement =
   | "loom-or-notes"
   | "sample-packet";
 
+export type VerificationTier = "unverified" | "field-tested" | "crucible-proven";
+
+export type CadenceTier = "hotbar" | "ritual";
+
+export type JobBucketId =
+  | "sell-close-reply"
+  | "clerk-onboard"
+  | "reading-matching-math"
+  | "bugs-and-simplify"
+  | "ui-and-demos"
+  | "harness-and-loops";
+
+export interface GrimoireJobBucket {
+  id: JobBucketId;
+  order: number;
+  label: string;
+  shortLabel: string;
+  hint: string;
+  /** Pinned spine slugs this job primarily serves; omit or empty for universal engineering jobs. */
+  spines?: string[];
+  /** Ordered spell IDs; index 0 is the #1 pinned go-to spell for this job. */
+  spellIds: string[];
+}
+
+export interface PinnedSpineProfile {
+  slug: string;
+  label: string;
+  shortLabel: string;
+  repoPath: string;
+  stack: string[];
+  vars: Record<string, string>;
+}
+
+export interface CrucibleRecord {
+  date: string;
+  model: string;
+  benchmark: string;
+  score: string;
+  baseline_delta: string;
+  verdict: string;
+  report_url?: string;
+}
+
+export interface SpellVariableSpec {
+  name: string;
+  label?: string;
+  placeholder?: string;
+  default?: string;
+}
+
+export interface LocalCastReceipt {
+  id: string;
+  spellId: string;
+  verdict: "hit" | "partial" | "miss";
+  model: string;
+  repo?: string;
+  actualMp?: number;
+  note: string;
+  date: string;
+}
+
 export interface SpellStats {
   spell_name?: string;
+  version?: string;
+  verification?: VerificationTier;
+  crucible?: CrucibleRecord;
+  /** When true, spell is demoted to the buried Dusty Shelf / Vault (hidden from default views, Encounters, and Hall of Mages). */
+  archived?: boolean;
+  archive_reason?: string;
+  /** Fillable `{{variable}}` slots used by this spell (explicit frontmatter merged with auto-detected `{{var}}` tokens). */
+  variables?: SpellVariableSpec[];
+  /** Optional primary job bucket override */
+  job?: JobBucketId;
+  /** Optional spine slugs this spell targets (empty/undefined = universal across repos) */
+  spines?: string[];
+  /** Optional installed skill pointer (e.g. "/Video") when a card routes to a native skill instead of a raw wall of text */
+  skill_pointer?: string;
+  /** "hotbar" = cast daily (Page 1 Hotbar); "ritual" (default) = situational weekly/monthly shelf */
+  cadence?: CadenceTier;
+  /** 1-based slot order on the Daily Hotbar (1..12) */
+  hotbar_slot?: number;
   school: SpellSchool;
   cast_type: CastType;
   mp_cost: number;
@@ -306,18 +385,19 @@ export const GRIMOIRE_ENCOUNTERS: GrimoireEncounter[] = [
     label: "Cut bloat",
     epithet: "Bloat & Dead Code",
     think: "This repo or diff is heavy. Delete what it does not need and make it direct.",
-    rule: "Cast 01 right after any draft or PR (5 MP). For a whole repo, raise a Branch Shield and cast 02.",
+    rule: "Cast 01 right after any draft or PR (5 MP). Use 02 for algorithmic speedups, 03–04 to prune bloated CLAUDE.md/skills, and 05 to roast sunk-cost code.",
     school: "purification",
     steps: [
       { id: "could-this-be-simpler", cue: "Any plan or diff", why: "5 MP cantrip. Paste after a plan, PR, or draft to cut abstractions and edge-case bloat." },
-      { id: "messy-repo-deep-rip", cue: "Whole repo", why: "600 MP purification ritual. Deletes dead code first, simplifies second, runs Chrome and fixes sure bugs." },
       { id: "cracked-friend-10x-speed", cue: "Need 5x–10x speed", why: "1-sentence bluff with 300 MP depth. Anchors the agent to a 10x existence proof to force algorithmic wins." },
-      { id: "codebase-ownership-unlock", cue: "Timid agent", why: "Passive rune. Engraved in AGENTS.md so the model merges duplicates instead of bolting on layers." },
-      { id: "accountable-repo-owner", cue: "Process mess", why: "31-point owner sweep for scattered docs, flaky checks, and agent friction." },
-      { id: "prompt-antipattern-audit", cue: "Bloated rules", why: "Audits CLAUDE.md and skills, tagging rules KEEP / REWRITE / MOVE / DELETE before touching files." },
+      { id: "claudemd-session-friction-pruner", cue: "Bloated rules & slow turns", why: "Scans 10 recent sessions for navigation drag and prunes CLAUDE.md/skills before touching files." },
+      { id: "prompt-antipattern-audit", cue: "Bloated rules (legacy)", why: "Audits CLAUDE.md and skills, tagging rules KEEP / REWRITE / MOVE / DELETE before touching files." },
       { id: "prose-to-code-ablation-audit", cue: "Prove what to cut", why: "Turns enforceable prose into lints/tests, then runs a blinded A/B/C ablation to prune non-earning docs." },
       { id: "corporate-raider-hit-piece", cue: "Sunk-cost pride", why: "Read-only corporate raider audit: writes a ruthless hit piece on your own past work and a day-one turnaround list." },
       { id: "agent-harness-efficiency", cue: "Runs burn too much MP", why: "Maps your agent harness and cuts price-weighted token cost per completed task without quality loss." },
+      { id: "messy-repo-deep-rip", cue: "Whole repo", why: "600 MP purification ritual. Deletes dead code first, simplifies second, runs Chrome and fixes sure bugs." },
+      { id: "codebase-ownership-unlock", cue: "Timid agent", why: "Passive rune. Engraved in AGENTS.md so the model merges duplicates instead of bolting on layers." },
+      { id: "accountable-repo-owner", cue: "Process mess", why: "31-point owner sweep for scattered docs, flaky checks, and agent friction." },
     ],
   },
   {
@@ -325,18 +405,20 @@ export const GRIMOIRE_ENCOUNTERS: GrimoireEncounter[] = [
     label: "Find real bugs",
     epithet: "Hidden Bugs & Fragile State",
     think: "Give me a ruthless audit. Expose what is broken, racy, or silently fragile.",
-    rule: "01 and 02 hunt specific bug classes and prove hits with a script or path checker. 03 stops repeat bugs forever.",
+    rule: "01 is Crucible-Proven on async/stateful races (model-checked counterexamples). Use 02–03 for live customer issues, 04 before big reviews, and 05 to kill repeat bugs.",
     school: "divination",
     steps: [
-      { id: "canonical-id-bug-hunt", cue: "Before shipping", why: "Finds objects matched by fragile display names instead of stable canonical IDs and writes repro scripts." },
-      { id: "implicit-state-machines-tla", cue: "Stateful / async flows", why: "Extracts hidden state machines from scattered booleans and model-checks impossible states and races." },
+      { id: "implicit-state-machines-tla", cue: "Stateful / async flows", why: "Crucible-Proven. Extracts hidden state machines from scattered booleans and exhaustively model-checks impossible states and races." },
+      { id: "ward-down-security-proof", cue: "Pre-launch security", why: "Runs 14 real attacks against your own app, then toggles every protection off and back on to prove the guard stops the attack." },
+      { id: "twin-realm-fake-harness", cue: "Flaky 3rd-party mocks", why: "Builds stateful digital-twin fake servers at the network edge and drives the unmodified app headless with egress blocked." },
       { id: "blast-radius-bug-triage", cue: "User hit a bug", why: "Checks support & error prevalence first, root-causes in code, proposes a tested fix, and drafts the owner handoff." },
       { id: "feedback-top5-workers", cue: "Scattered complaints", why: "Sweeps support, reviews, and errors into a ranked top-5 issue list and fires up one worker per approved issue." },
       { id: "reviewer-mock-rehearsal", cue: "Before a big review", why: "Mines a reviewer's past comments to predict what they will flag on your diff or proposal before the real meeting." },
       { id: "agent-friendly-refactor", cue: "Same mistake again", why: "Mines git history and sessions for repeat pitfalls, then locks them out with types, lints, and tests." },
+      { id: "repo-navigability-retro", cue: "Sessions feel slow", why: "Reads your last 10 sessions to spot where agents burned turns hunting context or hitting stale docs." },
+      { id: "canonical-id-bug-hunt", cue: "Name-matching check", why: "Finds objects matched by fragile display names instead of stable canonical IDs and writes repro scripts." },
       { id: "messy-repo-deep-rip", cue: "Broad sweep", why: "Audits the whole repo with the app open in Chrome, fixing high-confidence bugs and listing the rest." },
       { id: "weekly-harsh-1on1", cue: "Review my week", why: "Read-only tech-lead audit of 7 days of git commits and sessions: velocity vs busywork and landmines." },
-      { id: "repo-navigability-retro", cue: "Sessions feel slow", why: "Reads your last 10 sessions to spot where agents burned turns hunting context or hitting stale docs." },
       { id: "mcp-safety-tasks-audit", cue: "You run MCP servers", why: "Read-only safety check for unconfirmed destructive MCP tools, blocking tools, and broken async tasks." },
     ],
   },
@@ -345,13 +427,14 @@ export const GRIMOIRE_ENCOUNTERS: GrimoireEncounter[] = [
     label: "Fix the UI",
     epithet: "Rough UI & Dense Screens",
     think: "The interface works, but feels cramped, generic, or misaligned.",
-    rule: "Have a live app? Cast 01. Redesigning from scratch? Cast 02 first so the agent does not code blind. 03 fixes one dense page.",
+    rule: "Designing or redesigning? Cast 01 first so you never code blind. Cast 02 after any UI draft to strip extra boxes and chrome.",
     school: "transmutation",
     steps: [
-      { id: "senior-designer-ui-audit", cue: "Existing app", why: "Walks desktop, tablet, and phone paths in a real browser to fix layout bugs and elevate visual taste." },
       { id: "mockup-first-web-design", cue: "New or redesign", why: "Generates visual mockups for approval first, then builds and diffs real screenshots against the design." },
-      { id: "anti-wall-of-text-html", cue: "One dense page", why: "Restructures a dense HTML report into diagrams, 3–5 item groups, and toggles verified at 375px." },
+      { id: "blind-ab-gauntlet", cue: "Beat world-class comps", why: "Pits your UI, demo, or deck blind (unlabeled A vs B) against real comps until 3 fresh critics in a row pick yours." },
       { id: "could-this-be-simpler", cue: "After any UI draft", why: "5 MP cantrip to strip extra boxes, controls, and chrome before shipping." },
+      { id: "senior-designer-ui-audit", cue: "Existing app (legacy)", why: "Walks desktop, tablet, and phone paths in a real browser to fix layout bugs and elevate visual taste." },
+      { id: "anti-wall-of-text-html", cue: "One dense page", why: "Restructures a dense HTML report into diagrams, 3–5 item groups, and toggles verified at 375px." },
     ],
   },
   {
@@ -359,17 +442,22 @@ export const GRIMOIRE_ENCOUNTERS: GrimoireEncounter[] = [
     label: "Burn spare tokens",
     epithet: "Mana Overflow (Before Reset)",
     think: "My mana bar is full before quota resets. Dump it into a high-upside ritual.",
-    rule: "No metric yet? Cast 01 on an idle repo. Want an autonomous loop? Cast 02 before building one so you do not waste a swarm.",
+    rule: "Want an autonomous eval loop? Cast 01 before building one. Have a metric? Cast 02 or 03. Patching keeps failing? Cast 04 to build the acceptance oracle and rewrite cleanly.",
     school: "conjuration",
     steps: [
-      { id: "messy-repo-deep-rip", cue: "No metric, old repo", why: "The flagship Mana Overflow ritual. Point at an older repo on a fresh branch and let it rip." },
       { id: "hillclimb-audit", cue: "Want an eval loop", why: "Read-only 5-gate audit deciding where hillclimbing/RL truly applies and outputting an oracle spec." },
       { id: "bounded-scoreboard-swarm", cue: "Have a scoreboard", why: "Summons 1 bounded wave of 3–5 parallel workers tied to a real scoreboard without runaway loops." },
       { id: "verification-first-rewrite", cue: "Patching keeps failing", why: "Writes the executable acceptance oracle and traffic replay first, then rebuilds the module net-new against it." },
+      { id: "known-good-oracle-bisect", cue: "Giant rewrite or port", why: "Bisects a monolithic failure against a known-good reference oracle into independent git-lock-claimed tasks for 16+ parallel agents." },
+      { id: "holdout-scenario-factory", cue: "Prevent test gaming", why: "Stores end-to-end user scenarios outside the repo so builders cannot rewrite them; fresh judges score real user satisfaction." },
+      { id: "autoresearch-night-shift", cue: "Overnight hillclimb", why: "Frozen eval, one editable lab folder, fixed wall-clock budget per run, and git keep-or-revert for dozens of overnight experiments." },
+      { id: "unit-test-reward-forge", cue: "VLM / OCR RLVR", why: "Renders synthetic documents from invented JSON ground truth, compiles binary unit tests, and trains via GRPO reward." },
+      { id: "industry-belief-inversion", cue: "New market / pivot", why: "Scrapes 25–40 rivals, reports, and 100+ reviews, then inverts unchallenged industry beliefs with 3-round VC steelman attacks." },
       { id: "cracked-friend-10x-speed", cue: "Hot path feels maxed", why: "Give it a benchmark and let it hunt algorithmic and allocation breakthroughs for a 5x–10x speedup." },
       { id: "new-tool-codebase-audit", cue: "New model dropped", why: "Researches a new release and maps the top 3 concrete upgrades onto your repo." },
-      { id: "reverse-ambitious-prompt", cue: "No target in mind", why: "Uses your full project history to surface 3 high-upside breakthroughs you are overlooking." },
       { id: "currier-speed-magic-words-audit", cue: "Moving too slow?", why: "Audits repos, deal logs, and copy against NFX's 8-day speed bar, zero market risk, and upstream magic words." },
+      { id: "messy-repo-deep-rip", cue: "Old repo (legacy)", why: "Point at an older repo on a fresh branch and let it rip." },
+      { id: "reverse-ambitious-prompt", cue: "No target in mind", why: "Uses your full project history to surface 3 high-upside breakthroughs you are overlooking." },
       { id: "google-ai-plan-perks-audit", cue: "Unused AI perks", why: "Finds hidden Mana Flasks (credits, GPUs, tools) in top-tier subscriptions and maps them to repos." },
     ],
   },
@@ -378,18 +466,19 @@ export const GRIMOIRE_ENCOUNTERS: GrimoireEncounter[] = [
     label: "Tune the harness",
     epithet: "Mana Drain & Babysitting",
     think: "I keep approving tiny steps and repeating corrections. Upgrade the rig itself.",
-    rule: "01 costs four lines per task and cuts 30% miscasts. 02 upgrades your multi-agent topology. 05 cuts raw token cost.",
+    rule: "01 costs four lines per task and kills micro-approval ping-pong. 02 upgrades your multi-agent topology. 03 audits your own prompt history for cramped instructions.",
     school: "enchantment",
     steps: [
       { id: "four-line-opening-contract", cue: "Every task", why: "Passive opener: source of truth, target slot, pass bar, stop gate. Kills micro-approval ping-pong." },
-      { id: "opus-fable-advisor-tree", cue: "Rework agent tree", why: "Wires a main builder, read-only search/test specialists, and a frontier advisor at key gates." },
+      { id: "claudemd-session-friction-pruner", cue: "Prune rules & friction", why: "Combines 10-session turn-waste diagnosis with KEEP/REWRITE/MOVE_TO_CODE/DELETE rule pruning." },
+      { id: "opus-fable-advisor-tree", cue: "Rework agent tree (legacy)", why: "Wires a main builder, read-only search/test specialists, and a frontier advisor at key gates." },
       { id: "ambitious-prompt-history-audit", cue: "Am I micromanaging?", why: "Clusters your real prompt history to catch cramped instructions and rewrite them to high ambition." },
       { id: "transcript-to-operator-audit", cue: "Operator podcast", why: "Compiles any founder or investor transcript into a self-contained failure-mode and PDI diagnostic prompt." },
       { id: "agent-friendly-refactor", cue: "Same fix twice", why: "Converts recurring agent mistakes into hard types, lints, and tests so you stop repeating yourself." },
       { id: "agent-harness-efficiency", cue: "High token burn", why: "Cuts price-weighted token cost per completed task via prompt caching, tool pruning, and compaction." },
+      { id: "lead-agent-decision-queue", cue: "Give an agent a job", why: "Assigns one standing area owner that proposes top 5 opportunities and reports only via a prioritized yes/no queue." },
       { id: "second-brain-conflict-rules", cue: "Context drift", why: "Passive rune: agent reads company + personal notes first and quotes any contradiction before editing." },
       { id: "lighten-cognitive-load", cue: "Too many threads", why: "Proposes systems, routines, and subagents that keep output high while slashing mental overhead." },
-      { id: "lead-agent-decision-queue", cue: "Give an agent a job", why: "Assigns one standing area owner that proposes top 5 opportunities and reports only via a prioritized yes/no queue." },
       { id: "chief-of-staff-bootstrap", cue: "New persistent bot", why: "Makes a bot draft its own charter, prompt, and minimal org chart instead of over-engineering upfront." },
     ],
   },
@@ -397,27 +486,206 @@ export const GRIMOIRE_ENCOUNTERS: GrimoireEncounter[] = [
     id: "demos-docs",
     label: "Demos and docs",
     epithet: "Demos, Articles & Scrolls",
-    think: "I need to show the work: a launch reel, X article, landing copy, or client memo.",
-    rule: "Writing anything? Equip 01 first. Then pick by artifact: 02–03 for video, 04 for an X article, 05–07 for client work.",
+    think: "I need to show the work: a launch reel, motion film, or reproducible data memo.",
+    rule: "Pick by artifact: 01 for a keynote launch reel from screenshots, 02 for a 60fps GSAP + Three.js explainer, 03 for a reproducible data/client memo.",
     school: "transmutation",
     steps: [
-      { id: "orwell-writing-rules", cue: "Any writing", why: "Passive writing enchantment: 6 anti-slop rules for crisp READMEs, proposals, and outbound." },
       { id: "launch-video-template", cue: "Launch reel", why: "Beat-synced keynote film in one HTML file from 9–12 screenshots, with 4 approval stills first." },
       { id: "pure-code-motion-video", cue: "Motion explainer", why: "1080p 60fps GSAP + Three.js motion film rendered in code with storyboard and visual critic gates." },
+      { id: "methodology-appendix", cue: "Data-backed memo", why: "Appends verbatim queries, derivation math, rebuild commands, and known gaps for 100% reproducibility." },
+      { id: "orwell-writing-rules", cue: "Any writing", why: "Passive writing enchantment: 6 anti-slop rules for crisp READMEs, proposals, and outbound." },
       { id: "viral-x-article-workflow", cue: "Long-form X article", why: "7-step workflow pairing title, thumbnail, early payoff, and proof into a save-worthy post." },
       { id: "offer-and-ad-copy-pipeline", cue: "Landing page / ads", why: "Mines real customer language to write direct-response, proof-heavy, and agitation copy without slop." },
       { id: "client-loom-to-skill", cue: "Client recording", why: "Turns a 5-min client Loom into a numbered SOP, audit-optimize-automate table, and starter spec." },
-      { id: "methodology-appendix", cue: "Data-backed memo", why: "Appends verbatim queries, derivation math, rebuild commands, and known gaps for 100% reproducibility." },
     ],
   },
 ];
 
+export const CANONICAL_JOB_BUCKETS: GrimoireJobBucket[] = [
+  {
+    id: "sell-close-reply",
+    order: 1,
+    label: "1. Sell, Close & Reply",
+    shortLabel: "Sell & Close",
+    hint: "Speed-of-reply audits and sales follow-through.",
+    spellIds: [
+      "currier-speed-magic-words-audit",
+    ],
+  },
+  {
+    id: "clerk-onboard",
+    order: 2,
+    label: "2. Clerk-Proof & Onboard",
+    shortLabel: "Clerk & Onboard",
+    hint: "Turn a demo into a tool people use every week.",
+    spellIds: [
+    ],
+  },
+  {
+    id: "reading-matching-math",
+    order: 3,
+    label: "3. Reading, Matching & Math",
+    shortLabel: "Reading & Math",
+    hint: "Evidence-first methodology and document-reading checks.",
+    spellIds: [
+      "methodology-appendix",
+    ],
+  },
+  {
+    id: "bugs-and-simplify",
+    order: 4,
+    label: "4. Hunt Bugs & Simplify",
+    shortLabel: "Bugs & Simplify",
+    hint: "Crucible-proven state-space bug hunting, 5-second complexity cuts, and oracle-first rewrites.",
+    spellIds: [
+      "implicit-state-machines-tla",
+      "could-this-be-simpler",
+      "blast-radius-bug-triage",
+      "verification-first-rewrite",
+      "cracked-friend-10x-speed",
+      "reviewer-mock-rehearsal",
+      "corporate-raider-hit-piece",
+    ],
+  },
+  {
+    id: "ui-and-demos",
+    order: 5,
+    label: "5. UI & Demos",
+    shortLabel: "UI & Demos",
+    hint: "UI critique, mockups, and product launch films.",
+    spellIds: [
+      "mockup-first-web-design",
+      "launch-video-template",
+      "pure-code-motion-video",
+    ],
+  },
+  {
+    id: "harness-and-loops",
+    order: 6,
+    label: "6. Harness & Overnight Loops",
+    shortLabel: "Harness & Loops",
+    hint: "4-line task contracts, CLAUDE.md/MCP pruning, prompt-history audits, and bounded scoreboards.",
+    spellIds: [
+      "four-line-opening-contract",
+      "claudemd-session-friction-pruner",
+      "agent-harness-efficiency",
+      "ambitious-prompt-history-audit",
+      "agent-friendly-refactor",
+      "prose-to-code-ablation-audit",
+      "hillclimb-audit",
+      "bounded-scoreboard-swarm",
+      "feedback-top5-workers",
+      "lead-agent-decision-queue",
+      "new-tool-codebase-audit",
+      "transcript-to-operator-audit",
+      "prompt-antipattern-audit",
+      "repo-navigability-retro",
+      "opus-fable-advisor-tree",
+    ],
+  },
+];
+
+export function buildJobBuckets(
+  spells: Array<{ id: string; category: string; archived?: boolean; job?: JobBucketId }>
+): GrimoireJobBucket[] {
+  const active = spells.filter((s) => !s.archived);
+  const activeById = new Map(active.map((s) => [s.id, s]));
+  const placed = new Set<string>();
+
+  const buckets: GrimoireJobBucket[] = CANONICAL_JOB_BUCKETS.map((b) => {
+    const ids: string[] = [];
+    for (const id of b.spellIds) {
+      if (activeById.has(id) && !placed.has(id)) {
+        ids.push(id);
+        placed.add(id);
+      }
+    }
+    for (const s of active) {
+      if (!placed.has(s.id) && s.job === b.id) {
+        ids.push(s.id);
+        placed.add(s.id);
+      }
+    }
+    return { ...b, spellIds: ids };
+  });
+
+  // File any remaining unplaced active spell into a sensible bucket by category so zero spells get lost.
+  const fallbackBucketByCat: Record<string, JobBucketId> = {
+    "sales-and-clients": "sell-close-reply",
+    "writing-and-comms": "sell-close-reply",
+    "demos-and-visuals": "ui-and-demos",
+    "audit-and-review": "bugs-and-simplify",
+    "build-and-plan": "bugs-and-simplify",
+    "thinking-and-strategy": "harness-and-loops",
+  };
+  for (const s of active) {
+    if (placed.has(s.id)) continue;
+    const targetId = fallbackBucketByCat[s.category] || "harness-and-loops";
+    const bucket = buckets.find((b) => b.id === targetId) || buckets[buckets.length - 1];
+    bucket.spellIds.push(s.id);
+    placed.add(s.id);
+  }
+
+  return buckets.filter((b) => b.spellIds.length > 0);
+}
+
+export function extractSpellVariables(prompt: string): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  const re = /\{\{\s*([a-zA-Z][a-zA-Z0-9_]*)\s*\}\}/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(prompt)) !== null) {
+    const name = m[1];
+    if (!seen.has(name)) {
+      seen.add(name);
+      out.push(name);
+    }
+  }
+  return out;
+}
+
+export function mergeSpellVariables(
+  prompt: string,
+  explicit?: SpellVariableSpec[]
+): SpellVariableSpec[] {
+  const byName = new Map<string, SpellVariableSpec>();
+  if (Array.isArray(explicit)) {
+    for (const v of explicit) {
+      if (v && typeof v.name === "string" && v.name.trim()) {
+        byName.set(v.name.trim(), { ...v, name: v.name.trim() });
+      }
+    }
+  }
+  const detected = extractSpellVariables(prompt);
+  const out: SpellVariableSpec[] = [];
+  const added = new Set<string>();
+  for (const name of detected) {
+    out.push(byName.get(name) || { name });
+    added.add(name);
+  }
+  for (const [name, spec] of byName.entries()) {
+    if (!added.has(name)) out.push(spec);
+  }
+  return out;
+}
+
+export function substituteSpellVariables(
+  prompt: string,
+  values: Record<string, string | undefined>
+): string {
+  return prompt.replace(/\{\{\s*([a-zA-Z][a-zA-Z0-9_]*)\s*\}\}/g, (full, name: string) => {
+    const val = values[name];
+    return typeof val === "string" && val.trim().length > 0 ? val.trim() : full;
+  });
+}
+
 export function encounterPlays(
-  prompts: Array<{ id: string; ripTier: string; purpose: string }>,
+  prompts: Array<{ id: string; ripTier: string; purpose: string; archived?: boolean }>,
   includePrivate = false,
   extraEncounters: GrimoireEncounter[] = []
 ): GrimoireEncounter[] {
-  const ids = new Set(prompts.map((p) => p.id));
+  const activePrompts = prompts.filter((p) => !p.archived);
+  const ids = new Set(activePrompts.map((p) => p.id));
   const homed = new Set<string>();
   const allEncounters = [...GRIMOIRE_ENCOUNTERS, ...extraEncounters];
   const goals = allEncounters
@@ -425,7 +693,7 @@ export function encounterPlays(
     .map((g) => ({ ...g, steps: g.steps.filter((s) => ids.has(s.id)) }))
     .filter((g) => g.steps.length);
   for (const g of goals) for (const s of g.steps) homed.add(s.id);
-  const unfiled = prompts.filter((p) => !homed.has(p.id));
+  const unfiled = activePrompts.filter((p) => !homed.has(p.id));
   if (unfiled.length) {
     goals.push({
       id: "more",
@@ -499,7 +767,7 @@ export function parseFrontmatter(raw: string): { meta: Record<string, unknown>; 
       meta[key] = blockLines.filter(Boolean).join(valRaw.startsWith("|") ? "\n" : " ").trim();
       continue;
     }
-    if (valRaw.startsWith("[") || valRaw.startsWith('"')) {
+    if (valRaw.startsWith("[") || valRaw.startsWith("{") || valRaw.startsWith('"')) {
       try {
         meta[key] = JSON.parse(valRaw);
         continue;
@@ -588,6 +856,15 @@ export function loadSpellsFromDir(spellsDir: string): SpellCard[] {
       const posted = tweetDateFromId(tweetId);
       const mpCost = typeof meta.mp_cost === "number" ? meta.mp_cost : fallback.mp_cost;
 
+      const crucibleObj =
+        meta.crucible && typeof meta.crucible === "object" ? (meta.crucible as CrucibleRecord) : undefined;
+      const verification: VerificationTier =
+        (meta.verification as VerificationTier) || (crucibleObj ? "crucible-proven" : "unverified");
+      const explicitVars = Array.isArray(meta.variables)
+        ? (meta.variables as SpellVariableSpec[])
+        : undefined;
+      const variables = mergeSpellVariables(prompt, explicitVars);
+
       cards.push({
         id,
         title: String(meta.title || id),
@@ -608,6 +885,17 @@ export function loadSpellsFromDir(spellsDir: string): SpellCard[] {
         notes,
         public: meta.public !== false,
         spell_name: meta.spell_name ? String(meta.spell_name) : undefined,
+        version: meta.version ? String(meta.version) : "1.0",
+        verification,
+        ...(crucibleObj ? { crucible: crucibleObj } : {}),
+        ...(meta.archived === true ? { archived: true } : {}),
+        ...(meta.archive_reason ? { archive_reason: String(meta.archive_reason) } : {}),
+        ...(variables.length ? { variables } : {}),
+        ...(meta.job ? { job: meta.job as JobBucketId } : {}),
+        ...(Array.isArray(meta.spines) ? { spines: meta.spines.map(String) } : {}),
+        ...(meta.skill_pointer ? { skill_pointer: String(meta.skill_pointer) } : {}),
+        ...(meta.cadence === "hotbar" || meta.cadence === "ritual" ? { cadence: meta.cadence } : {}),
+        ...(typeof meta.hotbar_slot === "number" ? { hotbar_slot: meta.hotbar_slot } : {}),
         school: (meta.school as SpellSchool) || fallback.school,
         cast_type: (meta.cast_type as CastType) || fallback.cast_type,
         mp_cost: mpCost,
@@ -650,6 +938,18 @@ export function sanitizeSpellForPublic(card: SpellCard): GrimoireSpellItem {
     notes: sanitizePublicText(card.notes),
     public: true,
     spell_name: card.spell_name,
+    version: card.version || "1.0",
+    verification: card.verification || (card.crucible ? "crucible-proven" : "unverified"),
+    ...(card.crucible ? { crucible: card.crucible } : {}),
+    ...(card.archived ? { archived: true } : {}),
+    ...(card.archive_reason ? { archive_reason: sanitizePublicText(card.archive_reason) } : {}),
+    ...(mergeSpellVariables(prompt, card.variables).length
+      ? { variables: mergeSpellVariables(prompt, card.variables) }
+      : {}),
+    ...(card.job ? { job: card.job } : {}),
+    ...(card.skill_pointer ? { skill_pointer: sanitizePublicText(card.skill_pointer) } : {}),
+    ...(card.cadence ? { cadence: card.cadence } : {}),
+    ...(typeof card.hotbar_slot === "number" ? { hotbar_slot: card.hotbar_slot } : {}),
     school: card.school,
     cast_type: card.cast_type,
     mp_cost: card.mp_cost,
@@ -690,6 +990,19 @@ export function spellForPrivate(card: SpellCard): GrimoireSpellItem {
     notes: card.notes,
     public: card.public,
     spell_name: card.spell_name,
+    version: card.version || "1.0",
+    verification: card.verification || (card.crucible ? "crucible-proven" : "unverified"),
+    ...(card.crucible ? { crucible: card.crucible } : {}),
+    ...(card.archived ? { archived: true } : {}),
+    ...(card.archive_reason ? { archive_reason: card.archive_reason } : {}),
+    ...(mergeSpellVariables(prompt, card.variables).length
+      ? { variables: mergeSpellVariables(prompt, card.variables) }
+      : {}),
+    ...(card.job ? { job: card.job } : {}),
+    ...(card.spines?.length ? { spines: card.spines } : {}),
+    ...(card.skill_pointer ? { skill_pointer: card.skill_pointer } : {}),
+    ...(card.cadence ? { cadence: card.cadence } : {}),
+    ...(typeof card.hotbar_slot === "number" ? { hotbar_slot: card.hotbar_slot } : {}),
     school: card.school,
     cast_type: card.cast_type,
     mp_cost: card.mp_cost,
@@ -731,6 +1044,14 @@ export interface GrimoireRenderInput {
   repos?: RepoProfile[];
   /** Private Sanctum edition only: installed local skills unified alongside spells */
   skills?: BoundSkillItem[];
+  /** Personal / local cast receipts baked from `pl log` (merged with browser localStorage in private mode) */
+  initialReceipts?: Record<string, LocalCastReceipt[]>;
+  /** 6-Job simplified navigation buckets (index 0 in each bucket is the #1 go-to spell) */
+  jobs?: GrimoireJobBucket[];
+  /** Private edition only: 4 pinned core business spines with pre-seeded disk variable profiles */
+  pinnedSpines?: PinnedSpineProfile[];
+  /** Private edition only: local client account slugs for 1-click {{client_slug}} selection */
+  clientSlugs?: string[];
 }
 
 const MAGE_PROFILES: Record<
@@ -794,14 +1115,17 @@ export function extractMageIdsFromSource(source: string): string[] {
 
 export function buildMagesRoster(
   spells: GrimoireSpellItem[],
-  portraitBaseUrl = "./mages"
+  portraitBaseUrl = "./mages",
+  includePrivate = false
 ): GrimoireMage[] {
   const byId = new Map<string, { spells: GrimoireSpellItem[]; rawHandle: string }>();
 
   for (const s of spells) {
-    if (s.public === false) continue;
+    if (s.archived) continue;
+    if (!includePrivate && s.public === false) continue;
     const rawHandles = stripViaAttribution(s.source).match(/@[A-Za-z0-9_]+/g) || [];
-    const ids = extractMageIdsFromSource(s.source);
+    const extracted = extractMageIdsFromSource(s.source);
+    const ids = extracted.length ? extracted : s.public === false ? ["kuanyu"] : [];
     for (const id of ids) {
       const matchedRaw = rawHandles.find((h) => h.slice(1).toLowerCase() === id);
       const rawHandle = matchedRaw || MAGE_PROFILES[id]?.handle || `@${id}`;

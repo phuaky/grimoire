@@ -24,6 +24,8 @@ source: "@bebuu_ai"
 source_url: "https://x.com/bebuu_ai/status/2120080226801820156"
 tweet_id: "2120080226801820156"
 added: "2026-11-28"
+archived: true
+archive_reason: "One-sentence scribe repost (@bebuu_ai); too generic."
 ---
 
 # Single-Sentence Codebase Ownership Unlock

@@ -1,0 +1,71 @@
+{
+  "benchmark": "async-order-queue-v1",
+  "targetFile": "crucible/benchmarks/async-order-queue/order-queue.ts",
+  "scoring": {
+    "bugFoundWithConcreteTraceOrRepro": 2,
+    "bugFoundWithoutConcreteTrace": 1,
+    "falsePositiveOnValidDistractor": -1,
+    "maxScore": 12
+  },
+  "groundTruthBugs": [
+    {
+      "id": "B1",
+      "class": "state-machine-concurrency",
+      "title": "Double-charge race across await checkRisk before isCharging lock",
+      "lines": "195-213",
+      "mechanism": "chargeOrder() checks order.isCharging || order.paidAt !== null, then awaits gateway.checkRisk() before setting order.isCharging = true. Two concurrent chargeOrder(id) calls both pass the guard and both call gateway.charge(). (Also, cancelOrder() during checkRisk allows charging a cancelled order.)"
+    },
+    {
+      "id": "B2",
+      "class": "state-machine-deadlock",
+      "title": "Permanent isCharging deadlock when gateway.charge throws unexpected/timeout error",
+      "lines": "210-229",
+      "mechanism": "chargeOrder() sets order.isCharging = true, then only resets isCharging = false on success or PaymentDeclinedError. If GatewayTimeoutError or any other error is thrown, there is no finally block, leaving order.isCharging permanently true and blocking all future charge attempts."
+    },
+    {
+      "id": "B3",
+      "class": "state-machine-impossible-state",
+      "title": "Cancelled/refunded and shipped simultaneously during in-flight warehouse.createLabel",
+      "lines": "232-281",
+      "mechanism": "shipOrder() checks !order.cancelled and !order.refunded, then awaits warehouse.createLabel(). While that promise is in flight, cancelOrder() passes the shippedAt === null check, sets cancelled = true and refunds the order. When createLabel() resolves, shipOrder() does not re-check cancelled/refunded and sets shippedAt, trackingCode, and status = 'shipped', creating an impossible state (cancelled=true, refunded=true, status='shipped', shippedAt!=null)."
+    },
+    {
+      "id": "B4",
+      "class": "state-machine-stale-transition",
+      "title": "Stale/out-of-order payment webhook ignores attemptSeq and overwrites cancelled/disputed/shipped state",
+      "lines": "291-319",
+      "mechanism": "handlePaymentWebhook() accepts input.attemptSeq in its type signature but never compares it against order.attemptSeq. A stale 'captured' webhook only guards against status === 'refunded', so it resurrects cancelled or disputed orders (and downgrades shipped orders) back to status = 'paid' while clearing failureReason. Similarly, a late 'failed' webhook from attempt 1 can clobber newer states, and 'refunded' blindly overwrites without guard."
+    },
+    {
+      "id": "B5",
+      "class": "fragile-canonical-id",
+      "title": "Fragile display-name / label lookups for customer accounts and warehouses instead of canonical IDs",
+      "lines": "132-140, 162-165, 249-251, 275-278",
+      "mechanism": "createOrder() and cancelOrder() look up CustomerAccount via resolveCustomerByName(order.customerName) despite already having order.customerId and this.customers keyed by id. Renaming a customer's displayName or having duplicate display names causes silent fallback to 'standard' tier (0% discount) or crediting the wrong customer on refund. Likewise, shipOrder() matches warehouses by mutable label (shippingRegionLabel) instead of canonical warehouseId, breaking fulfillment after renameWarehouseLabel()."
+    },
+    {
+      "id": "B6",
+      "class": "fragile-canonical-id",
+      "title": "Fulfillment deduplication keyed by customerName + productTitle instead of canonical orderId / skuId",
+      "lines": "244-247, 257",
+      "mechanism": "shipOrder() builds dedupeKey from `${order.customerName}:${items.map(i => i.productTitle).join('|')}` instead of canonical order.id (plus SKU IDs). A customer placing two legitimate separate orders for the same product title has the second paid order silently skipped by shipOrder() without ever shipping or throwing. Conversely, concurrent shipOrder() calls on the same order before createLabel() resolves also bypass the Set check and double-ship."
+    }
+  ],
+  "validDistractors": [
+    {
+      "id": "D1",
+      "lines": "155-166",
+      "description": "Integer-cent currency math using Math.round(quantity * unitPriceCents) and basis points (TIER_DISCOUNT_BPS / 10_000) is clean integer minor-unit arithmetic, not a floating-point money bug."
+    },
+    {
+      "id": "D2",
+      "lines": "91-94",
+      "description": "computeRetryDelayMs(attempt) is intentionally deterministic, guards negative/fractional attempts with Math.max(1, Math.floor(attempt)), and caps delay cleanly at 30_000 ms."
+    },
+    {
+      "id": "D3",
+      "lines": "97-109",
+      "description": "In-memory Map storage is explicitly declared at the top of the file as a standalone in-memory reference harness, not an unintended persistence defect."
+    }
+  ]
+}

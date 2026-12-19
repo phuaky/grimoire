@@ -15,7 +15,7 @@ power: high-leverage
 encounters: ["tune-harness"]
 model_int: frontier
 requires: ["none"]
-combos: ["chief-of-staff-bootstrap","four-line-opening-contract"]
+combos: ["feedback-top5-workers","four-line-opening-contract"]
 purpose: "Give one agent an area of responsibility and a goal instead of one-off prompts, and make it report only through ranked opportunities and a prioritized yes/no decision queue."
 when_to_use: "When you keep re-prompting an agent about the same area (onboarding, app quality, pipeline) and drown in walls of text instead of quick decisions."
 best_for: ["persistent-agents","area-ownership","founder-leverage","decision-hygiene"]
@@ -24,13 +24,14 @@ source: "@brian_armstrong (via @davidsenra)"
 source_url: "https://www.youtube.com/watch?v=NuoEkfIkKX4&t=1036"
 tweet_id: "2123068714765697531"
 added: "2026-12-15"
+variables: [{"name":"area","label":"Area of Responsibility","placeholder":"e.g. onboarding conversion / app quality / sales pipeline"},{"name":"goal_metric","label":"Goal Metric or Outcome","placeholder":"e.g. raise trial-to-paid conversion"},{"name":"boundaries","label":"Boundaries","default":"you may read, analyze, and draft alone; any code change, send, or spend needs my yes"}]
 ---
 
 # Lead Agent With a Job, Not a Prompt (Prioritized Decision Queue)
 
 ## Prompt
 
-You are the lead agent for [area, e.g. onboarding conversion / app quality / sales pipeline]. This is your job, not a one-off task. Goal: [metric or outcome]. Boundaries: [what you may change alone, and what needs my yes].
+You are the lead agent for {{area}}. This is your job, not a one-off task. Goal: {{goal_metric}}. Boundaries: {{boundaries}}.
 
 1. Look at the data, the code and the docs for this area. Analyze them.
 2. Come back with the five biggest opportunities, ranked, each with evidence and an expected impact. Then propose where to start, in this form: "I propose starting with 1, 2 and 3. Do you agree?"

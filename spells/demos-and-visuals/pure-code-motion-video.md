@@ -24,6 +24,8 @@ source: "@everestchris6"
 source_url: "https://x.com/everestchris6/status/2104965415164399895"
 tweet_id: "2104965415164399895"
 added: "2026-11-28"
+archived: true
+archive_reason: "Duplicated installed /Video skill (ExplainerVideo workflow); replaced by compact /Video skill pointer."
 ---
 
 # Pure-Code High-End Motion Video Pipeline (GSAP + Three.js)

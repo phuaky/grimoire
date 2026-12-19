@@ -8,11 +8,13 @@ import {
   encounterPlays,
   evaluateEquipCheck,
   extractMageIdsFromSource,
+  extractSpellVariables,
   GRIMOIRE_ENCOUNTERS,
   loadSpellsFromDir,
   publicSortDate,
   sanitizeSpellForPublic,
   SCHOOL_META,
+  substituteSpellVariables,
   tweetDateFromId,
 } from "../src/schema";
 import { buildPublicGrimoire } from "../src/build";
@@ -23,9 +25,9 @@ const ROOT = resolve(import.meta.dir, "..");
 const SPELLS_DIR = join(ROOT, "spells");
 
 describe("Grimoire (public standalone repo)", () => {
-  test("all 43 canonical public spell markdown files are clean and have valid RPG stats", () => {
+  test("all 52 canonical public spell markdown files are clean and have valid RPG stats", () => {
     const spells = loadSpellsFromDir(SPELLS_DIR);
-    expect(spells.length).toBe(43);
+    expect(spells.length).toBe(52);
 
     const ids = new Set(spells.map((s) => s.id));
     const validSchools = new Set(Object.keys(SCHOOL_META));
@@ -85,12 +87,14 @@ describe("Grimoire (public standalone repo)", () => {
     expect(cliCheck.checks.map((c) => c.status)).toEqual(["missing", "missing"]);
   });
 
-  test("builds public Grimoire HTML with zero private leaks, 25 mages, voting, and favorites", () => {
+  test("builds public Grimoire HTML with zero private leaks, 14 active mages, Dusty Shelf, voting, and favorites", () => {
     const tmp = mkdtempSync(join(tmpdir(), "grimoire-pub-"));
     try {
       const res = buildPublicGrimoire({ spellsDir: SPELLS_DIR, outDir: tmp });
-      expect(res.spellCount).toBe(43);
-      expect(res.mageCount).toBe(25);
+      expect(res.spellCount).toBe(52);
+      expect(res.activeCount).toBe(29);
+      expect(res.archivedCount).toBe(23);
+      expect(res.mageCount).toBe(14);
       expect(res.hasHighlight).toBe(true);
       const html = readFileSync(res.outPath, "utf8");
       assertPublicClean(html);
@@ -99,17 +103,19 @@ describe("Grimoire (public standalone repo)", () => {
       expect(html).toContain('id="guideBtn"');
       expect(html).toContain('data-sort="new"');
       expect(html).toContain('data-sort="votes"');
+      expect(html).toContain('data-sort="proven"');
       expect(html).toContain("prose-to-code-ablation-audit");
-      expect(html).toContain("messy-repo-deep-rip");
+      expect(html).toContain("implicit-state-machines-tla");
+      expect(html).toContain("async-order-queue-v1");
       expect(html).toContain("ambitious-prompt-history-audit");
-      expect(html).toContain("voxyz_ai.webp");
       expect(html).toContain("60.5K");
       expect(html).not.toContain("Private Sanctum");
       expect(html).not.toContain("Repo Forge");
       expect(() => assertPublicClean("leak /Users/alice/secret-repo")).toThrow();
 
-      // Verify all 25 mage portraits (via-relays excluded) were copied to dist/mages/ and Tobi Lutke holds Grand Archmage
-      const mages = buildMagesRoster(loadSpellsFromDir(SPELLS_DIR).map(sanitizeSpellForPublic), "./mages");
+      // Verify all 17 active builder mage portraits (archived reposters and via-relays excluded)
+      const allSpells = loadSpellsFromDir(SPELLS_DIR).map(sanitizeSpellForPublic);
+      const mages = buildMagesRoster(allSpells, "./mages");
       expect(mages[0]?.id).toBe("tobi");
       expect(mages[0]?.rank).toBe("grand-archmage");
       expect(mages[0]?.spellIds.length).toBe(6);
@@ -121,11 +127,9 @@ describe("Grimoire (public standalone repo)", () => {
         "poteto",
       ]);
       expect(mages.find((m) => m.id === "luke10ferrari")?.rank).toBe("mage");
-      expect(mages.find((m) => m.id === "voxyz_ai")?.rank).toBe("mage");
-      expect(mages.find((m) => m.id === "coreyganim")?.rank).toBe("mage");
-      expect(mages.find((m) => m.id === "alexfinn")?.rank).toBe("mage");
-      expect(mages.find((m) => m.id === "shannholmberg")?.rank).toBe("mage");
-      // Podcast hosts / clip sharers credited as "(via @handle)" are relays, not spell authors.
+      // Archived reposters and podcast relays do not enter the active Hall of Mages
+      expect(mages.some((m) => m.id === "voxyz_ai")).toBe(false);
+      expect(mages.some((m) => m.id === "boringmarketer")).toBe(false);
       expect(mages.some((m) => m.id === "davidsenra")).toBe(false);
       expect(mages.some((m) => m.id === "azolotov")).toBe(false);
       expect(mages.find((m) => m.id === "dhh")).toBeDefined();
@@ -133,6 +137,13 @@ describe("Grimoire (public standalone repo)", () => {
       expect(extractMageIdsFromSource("@tobi & @dhh (via @davidsenra)")).toEqual(["tobi", "dhh"]);
       expect(extractMageIdsFromSource("@tobi (VIA @davidsenra)")).toEqual(["tobi"]);
       expect(extractMageIdsFromSource("operator")).toEqual(["kuanyu"]);
+      // Crucible Trial 001 empirical truth check
+      const tla = allSpells.find((s) => s.id === "implicit-state-machines-tla");
+      expect(tla?.verification).toBe("crucible-proven");
+      expect(tla?.crucible?.benchmark).toBe("async-order-queue-v1");
+      const canon = allSpells.find((s) => s.id === "canonical-id-bug-hunt");
+      expect(canon?.archived).toBe(true);
+      expect(canon?.archive_reason).toContain("Crucible Trial 001");
       // Full attribution stays on the spell card; the via handle renders as plain text, not a broken #mages/ link.
       expect(html).toContain("(via @davidsenra)");
       expect(html).not.toContain("davidsenra.webp");
@@ -142,6 +153,83 @@ describe("Grimoire (public standalone repo)", () => {
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
+  });
+
+  test("extracts and substitutes fillable {{variables}} cleanly", () => {
+    const raw = "Inspect {{repo_path}} for {{client_slug}} and re-check {{repo_path}}.";
+    expect(extractSpellVariables(raw)).toEqual(["repo_path", "client_slug"]);
+    expect(substituteSpellVariables(raw, { repo_path: "/tmp/demo" })).toBe(
+      "Inspect /tmp/demo for {{client_slug}} and re-check /tmp/demo."
+    );
+  });
+
+  test("worker cast receipts API validates, stores, aggregates on /api/votes, and rate-limits per 24h", async () => {
+    const store = new Map<string, string>();
+    const env = {
+      ASSETS: { fetch: async () => new Response("asset-ok") },
+      GRIMOIRE_VOTES: {
+        get: async (k: string) => store.get(k) ?? null,
+        put: async (k: string, v: string) => { store.set(k, v); },
+        delete: async (k: string) => { store.delete(k); },
+      },
+    };
+    const headers = { "cf-connecting-ip": "198.51.100.7", "user-agent": "crucible-test" };
+
+    const bad = await worker.fetch(
+      new Request("https://grimoire.phuaky.com/api/receipts/implicit-state-machines-tla", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ verdict: "hit", model: "Claude Opus 5.5", note: "short" }),
+      }),
+      env
+    );
+    expect(bad.status).toBe(400);
+
+    const ok = await worker.fetch(
+      new Request("https://grimoire.phuaky.com/api/receipts/implicit-state-machines-tla", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          verdict: "hit",
+          model: "Claude Opus 5.5",
+          actualMp: 240,
+          note: "Found 2 real double-charge races on checkout service.",
+        }),
+      }),
+      env
+    );
+    expect(ok.status).toBe(201);
+    const created = (await ok.json()) as { stats: { hits: number; total: number; mpSum: number } };
+    expect(created.stats.hits).toBe(1);
+    expect(created.stats.total).toBe(1);
+    expect(created.stats.mpSum).toBe(240);
+
+    const dup = await worker.fetch(
+      new Request("https://grimoire.phuaky.com/api/receipts/implicit-state-machines-tla", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          verdict: "hit",
+          model: "Claude Opus 5.5",
+          note: "Duplicate submission within 24 hours should rate limit.",
+        }),
+      }),
+      env
+    );
+    expect(dup.status).toBe(429);
+
+    const boot = await worker.fetch(new Request("https://grimoire.phuaky.com/api/votes"), env);
+    const bootJson = (await boot.json()) as { receiptStats: Record<string, { hits: number; total: number }> };
+    expect(bootJson.receiptStats["implicit-state-machines-tla"]?.hits).toBe(1);
+
+    const listRes = await worker.fetch(
+      new Request("https://grimoire.phuaky.com/api/receipts/implicit-state-machines-tla"),
+      env
+    );
+    expect(listRes.status).toBe(200);
+    const listJson = (await listRes.json()) as { receipts: Array<{ model: string }> };
+    expect(listJson.receipts).toHaveLength(1);
+    expect(listJson.receipts[0].model).toBe("Claude Opus 5.5");
   });
 
   test("worker voting API reads seeded votes, deduplicates per client, and supports toggle", async () => {
@@ -233,6 +321,7 @@ describe("Grimoire (public standalone repo)", () => {
     expect(html).toContain("sanctum-test-spell");
     expect(html).toContain("demo-web-repo");
     expect(html).toContain("BrowserQA");
+    expect(html).not.toContain("fetch(");
   });
 
   test("no stray hidden private files exist under spells/", () => {
@@ -246,6 +335,6 @@ describe("Grimoire (public standalone repo)", () => {
       return out;
     };
     const files = walk(SPELLS_DIR);
-    expect(files.filter((f) => f.endsWith(".md")).length).toBe(43);
+    expect(files.filter((f) => f.endsWith(".md")).length).toBe(52);
   });
 });

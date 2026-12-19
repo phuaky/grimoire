@@ -24,6 +24,8 @@ source: "@twoclipping"
 source_url: "https://x.com/twoclipping/status/2103835273813496100"
 tweet_id: "2103835273813496100"
 added: "2026-11-28"
+archived: true
+archive_reason: "Duplicated installed /Video skill (LaunchReel workflow); replaced by compact /Video skill pointer."
 ---
 
 # Apple-Keynote Pure-Code Launch Film

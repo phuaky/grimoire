@@ -24,6 +24,8 @@ source: "@lifemaximised"
 source_url: "https://x.com/lifemaximised/status/2102802935558103146"
 tweet_id: "2102802935558103146"
 added: "2026-11-28"
+archived: true
+archive_reason: "Generic ad-copy thread (@lifemaximised)."
 ---
 
 # Customer-Language Mining & Offer/Ad Copy Pipeline

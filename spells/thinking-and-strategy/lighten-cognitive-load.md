@@ -24,6 +24,8 @@ source: "@AlexFinn"
 source_url: "https://x.com/AlexFinn/status/2120316818132984120"
 tweet_id: "2120316818132984120"
 added: "2026-11-28"
+archived: true
+archive_reason: "Vague meta-prompt (@AlexFinn); low signal."
 ---
 
 # Lighten My Cognitive Load — Agent Systems Audit

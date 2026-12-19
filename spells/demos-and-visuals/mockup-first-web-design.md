@@ -24,6 +24,8 @@ source: "@shannholmberg"
 source_url: "https://x.com/shannholmberg/status/2102163474709389562"
 tweet_id: "2102163474709389562"
 added: "2026-11-28"
+archived: true
+archive_reason: "Targets disabled Codex harness; NEW_PAGE visual-mockup flow folded into Fable Anti-Slop UI Rebuild."
 ---
 
 # Mockup-First Website Design & Browser Verification Loop

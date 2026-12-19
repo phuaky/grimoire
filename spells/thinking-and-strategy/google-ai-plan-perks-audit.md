@@ -25,6 +25,8 @@ source: "@thekitze"
 source_url: "https://x.com/thekitze/status/2125213121187074161"
 tweet_id: "2125213121187074161"
 added: "2026-11-28"
+archived: true
+archive_reason: "One-off subscription perks lookup (@thekitze); not a reusable daily spell."
 ---
 
 # Google AI Plan Unused Perks & GPU Leverage Audit

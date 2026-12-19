@@ -3,6 +3,7 @@ id: new-tool-codebase-audit
 title: "New AI Model/Tool Integration & Leverage Audit"
 category: build-and-plan
 spell_name: "Arcane Relic Reconnaissance"
+variables: [{"name":"new_tool","label":"New Tool or Model (+ URL)","placeholder":"e.g. Claude Fable 5.2 or Bun 1.4"}]
 school: divination
 cast_type: sorcery
 mp_cost: 160
@@ -15,7 +16,7 @@ power: high-leverage
 encounters: ["burn-tokens"]
 model_int: frontier
 requires: ["none"]
-combos: ["messy-repo-deep-rip","reverse-ambitious-prompt"]
+combos: ["agent-harness-efficiency","ambitious-prompt-history-audit"]
 purpose: "Deep-research a newly released AI model, API, or tool and surface both optimizations and brand-new product/backend capabilities for a repo."
 when_to_use: "Whenever a major new model, SDK, or capability drops and you want to see where it upgrades an active or older project."
 best_for: ["active-repos","old-projects","product-strategy","ai-apps"]
@@ -30,7 +31,7 @@ added: "2026-11-28"
 
 ## Prompt
 
-A new AI model/tool has just been released: [TOOL OR MODEL NAME + URL].
+A new AI model/tool has just been released: {{new_tool}}.
 
 1. Research its actual capabilities, constraints, latency, and pricing as of today.
 2. Inspect this repository's instructions, docs, prompts, and code to find:

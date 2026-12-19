@@ -24,6 +24,8 @@ source: "@Voxyz_ai"
 source_url: "https://x.com/Voxyz_ai/status/2124548469540974596"
 tweet_id: "2124548469540974596"
 added: "2026-11-28"
+archived: true
+archive_reason: "Low-signal repost (@Voxyz_ai); superseded by targeted active audits."
 ---
 
 # Messy Repo Deep Rip (Delete, Simplify, Live-Browser Fix)

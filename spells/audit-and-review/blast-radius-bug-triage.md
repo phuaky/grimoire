@@ -3,6 +3,7 @@ id: blast-radius-bug-triage
 title: "Blast-Radius Bug Triage (Prevalence → Root Cause → Fix → Owner)"
 category: audit-and-review
 spell_name: "Alter-Ego Bug Hound"
+variables: [{"name":"bug_report","label":"Bug Description (what, where, when)","placeholder":"e.g. Invoice PDF export fails on multi-page scans"}]
 school: divination
 cast_type: sorcery
 mp_cost: 120
@@ -15,7 +16,7 @@ power: high-leverage
 encounters: ["find-bugs"]
 model_int: frontier
 requires: ["fresh-branch"]
-combos: ["feedback-top5-workers","canonical-id-bug-hunt"]
+combos: ["feedback-top5-workers","implicit-state-machines-tla"]
 purpose: "When one bug report lands, check how widespread it is before fixing it, then root-cause it in the code, propose a fix, and hand it to the right reviewer."
 when_to_use: "The moment you or a user hits a bug and you need to know whether it is a one-off or a widespread issue, and get a reviewable fix to the right owner in minutes."
 best_for: ["bug-reports","support-triage","production-issues","small-teams"]
@@ -30,7 +31,7 @@ added: "2026-12-15"
 
 ## Prompt
 
-I noticed this bug: [describe what happened, where, and when].
+I noticed this bug: {{bug_report}}.
 
 1. Blast radius first: go to our support tickets, user feedback, error logs and monitoring to check whether I just got unlucky or whether this is a widespread issue. Report back with counts, first-seen date, affected segments (platform, version, plan, region) and 2–3 matching reports, so we know how to prioritize it.
 2. Separately, look into the codebase for the root cause. Reproduce it if you can. Point to the exact files and lines, and explain why it happens.

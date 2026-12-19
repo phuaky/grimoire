@@ -3,6 +3,7 @@ id: verification-first-rewrite
 title: "Verification Engineering First, Then Net-New Rewrite"
 category: build-and-plan
 spell_name: "Oracle-Forged Rebirth"
+variables: [{"name":"target_surface","label":"System / Module to Rewrite","placeholder":"e.g. md/read/ or src/billing/"},{"name":"target_language","label":"Target Language","default":"TypeScript (or safest fit)"}]
 school: transmutation
 cast_type: ritual
 mp_cost: 420
@@ -30,7 +31,7 @@ added: "2026-12-15"
 
 ## Prompt
 
-Do not write new implementation code yet. First do the verification engineering for [system / module].
+Do not write new implementation code yet. First do the verification engineering for {{target_surface}}.
 
 Phase 1: Specify (with me)
 1. Read the current implementation, its tests, docs and call sites. Write down what the system truly should be: inputs and outputs, states, invariants, error behavior, performance bounds and edge cases. Mark each item as "observed in current code" or "intended". List contradictions for me to decide.
@@ -40,7 +41,7 @@ Phase 2: Build the oracle
 3. Run the oracle against the current code. Show me the spec, the pass/fail table and every known-bug test. Stop for my approval.
 
 Phase 3: Rebuild against the oracle
-4. On a fresh branch, build a completely net-new implementation (in [language], or the safest fit you recommend) that passes the oracle. Do not port the old code line by line.
+4. On a fresh branch, build a completely net-new implementation (in {{target_language}}) that passes the oracle. Do not port the old code line by line.
 5. Report pass/fail per acceptance test, a benchmark old vs new, the lines deleted vs added, and any spec item you could not satisfy. Do not merge or switch traffic.
 
 ## Notes

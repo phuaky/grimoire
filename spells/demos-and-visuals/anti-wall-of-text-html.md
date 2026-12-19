@@ -24,6 +24,8 @@ source: "@Voxyz_ai"
 source_url: "https://x.com/Voxyz_ai/status/2125333638136938823"
 tweet_id: "2125333638136938823"
 added: "2026-11-28"
+archived: true
+archive_reason: "Repost (@Voxyz_ai); superseded by Fable Anti-Slop UI Rebuild."
 ---
 
 # Anti-Wall-of-Text HTML & Visual Density Upgrade

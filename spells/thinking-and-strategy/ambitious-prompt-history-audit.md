@@ -15,7 +15,7 @@ power: high-leverage
 encounters: ["tune-harness"]
 model_int: frontier
 requires: ["session-logs"]
-combos: ["reverse-ambitious-prompt","cracked-friend-10x-speed"]
+combos: ["claudemd-session-friction-pruner","cracked-friend-10x-speed"]
 purpose: "Cluster your real coding-agent prompt history to catch where narrow, prescriptive instructions capped the model's search space, and rewrite them into high-ambition PDI prompts."
 when_to_use: "Weekly or monthly when your agent sessions feel like tedious project management, incremental patching, or micromanaged babysitting."
 best_for: ["prompt-coaching","agent-workflows","weekly-review","claude-code"]

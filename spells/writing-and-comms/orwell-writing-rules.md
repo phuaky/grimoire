@@ -24,6 +24,8 @@ source: "@Voxyz_ai"
 source_url: "https://x.com/Voxyz_ai/status/2078857039116156978"
 tweet_id: "2078857039116156978"
 added: "2026-11-28"
+archived: true
+archive_reason: "Generic essay repackage (@Voxyz_ai); not a sharp operational spell."
 ---
 
 # Orwell's 6 Rules Writing System (Anti-AI-Slop)

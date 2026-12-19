@@ -24,6 +24,8 @@ source: "@Voxyz_ai"
 source_url: "https://x.com/Voxyz_ai/status/2124125687283958118"
 tweet_id: "2124125687283958118"
 added: "2026-11-28"
+archived: true
+archive_reason: "Generic roleplay repost (@Voxyz_ai); unverified fluff."
 ---
 
 # Weekly Harsh Tech-Lead 1:1 Audit

@@ -25,6 +25,8 @@ source: "@KleosOperator"
 source_url: "https://x.com/KleosOperator/status/2123088677404385568"
 tweet_id: "2123088677404385568"
 added: "2026-11-28"
+archived: true
+archive_reason: "Violates AGENTS.md ban on Haiku subagents; superseded by native Opus/Neon + Fable 5.2 + Carbon topology."
 ---
 
 # Builder + Read-Only Specialists + Frontier Advisor Setup

@@ -25,6 +25,8 @@ source: "@mattpocockuk"
 source_url: "https://x.com/mattpocockuk/status/2105951409887949107"
 tweet_id: "2105951409887949107"
 added: "2026-11-28"
+archived: true
+archive_reason: "Merged with prompt-antipattern-audit into claudemd-session-friction-pruner."
 ---
 
 # Repo Navigability Retro (/retro)

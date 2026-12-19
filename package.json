@@ -3,6 +3,7 @@
   "version": "2.0.0",
   "description": "Grimoire — RPG-indexed spellbook for coding agents with Mana cost, Reserve tiers, Ward levels, and Encounter loadouts.",
   "private": false,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "build": "bun run src/build.ts",

@@ -24,6 +24,8 @@ source: "@Voxyz_ai"
 source_url: "https://x.com/Voxyz_ai/status/2123793505709428791"
 tweet_id: "2123793505709428791"
 added: "2026-11-28"
+archived: true
+archive_reason: "Lost Crucible Trial 001 (6/12 vs 12/12 naive baseline) — single-class tunnel vision missed all concurrency and deadlock bugs."
 ---
 
 # Fragile Name-Matching vs Canonical-ID Bug Hunt

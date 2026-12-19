@@ -24,6 +24,8 @@ source: "@boringmarketer"
 source_url: "https://x.com/boringmarketer/status/2096220825401622701"
 tweet_id: "2096220825401622701"
 added: "2026-11-28"
+archived: true
+archive_reason: "Bloated 31-point scribe repost (@boringmarketer); unverified."
 ---
 
 # Accountable Repo Engineering Owner (31-Point Sweep)

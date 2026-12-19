@@ -3,6 +3,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node
 import { dirname, join, resolve } from "node:path";
 import {
   assertPublicClean,
+  buildJobBuckets,
   buildMagesRoster,
   encounterPlays,
   loadSpellsFromDir,
@@ -42,7 +43,7 @@ export function buildPublicGrimoire(options?: {
   outDir?: string;
   assetsDir?: string;
   highlight?: GrimoireHighlight | null;
-}): { outDir: string; outPath: string; spellCount: number; mageCount: number; hasHighlight: boolean } {
+}): { outDir: string; outPath: string; spellCount: number; activeCount: number; archivedCount: number; mageCount: number; hasHighlight: boolean } {
   const spellsDir = options?.spellsDir ? resolve(options.spellsDir) : join(ROOT, "spells");
   const outDir = options?.outDir ? resolve(options.outDir) : join(ROOT, "dist");
   const assetsDir = options?.assetsDir ? resolve(options.assetsDir) : join(ROOT, "assets", "mages");
@@ -52,12 +53,14 @@ export function buildPublicGrimoire(options?: {
   const rawCards = loadSpellsFromDir(spellsDir);
   const publicCards = rawCards.filter((c) => c.public !== false);
   const spells = publicCards.map(sanitizeSpellForPublic);
+  const activeCount = spells.filter((s) => !s.archived).length;
+  const archivedCount = spells.filter((s) => s.archived).length;
   const encounters = encounterPlays(spells, false);
   const mages = buildMagesRoster(spells, "./mages");
 
   const rawHighlight = options?.highlight !== undefined ? options.highlight : loadPublicHighlight(spellsDir);
   const highlight =
-    rawHighlight && spells.some((s) => s.id === rawHighlight.promptId)
+    rawHighlight && spells.some((s) => s.id === rawHighlight.promptId && !s.archived)
       ? {
           ...rawHighlight,
           source: sanitizePublicSource(rawHighlight.source),
@@ -71,6 +74,7 @@ export function buildPublicGrimoire(options?: {
     generatedDate: today,
     spells,
     encounters,
+    jobs: buildJobBuckets(spells),
     highlight,
     mages,
     favoriteIds: KEEPER_FAVORITE_IDS,
@@ -96,6 +100,8 @@ export function buildPublicGrimoire(options?: {
     outDir,
     outPath,
     spellCount: spells.length,
+    activeCount,
+    archivedCount,
     mageCount: mages.length,
     hasHighlight: Boolean(highlight),
   };
@@ -103,5 +109,5 @@ export function buildPublicGrimoire(options?: {
 
 if (import.meta.main) {
   const res = buildPublicGrimoire();
-  console.log(`Built Grimoire (${res.spellCount} spells, ${res.mageCount} mages, highlight=${res.hasHighlight}) -> ${res.outPath}`);
+  console.log(`Built Grimoire (${res.activeCount} active, ${res.archivedCount} archived, ${res.mageCount} mages, highlight=${res.hasHighlight}) -> ${res.outPath}`);
 }

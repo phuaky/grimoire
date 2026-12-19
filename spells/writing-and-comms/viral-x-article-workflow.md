@@ -15,7 +15,7 @@ power: high-leverage
 encounters: ["demos-docs"]
 model_int: frontier
 requires: ["none"]
-combos: ["orwell-writing-rules","launch-video-template"]
+combos: ["orwell-writing-rules"]
 purpose: "Turn firsthand builds, benchmarks, or operator lessons into a structured, save-worthy X article from topic selection through pre-publish promise check."
 when_to_use: "When turning a real build, client lesson, or audit into a public proof post or long-form X article."
 best_for: ["x-poster","content","build-in-public"]
@@ -24,6 +24,8 @@ source: "@Av1dlive"
 source_url: "https://x.com/Av1dlive/status/2096899110578328054"
 tweet_id: "2096899110578328054"
 added: "2026-11-28"
+archived: true
+archive_reason: "Generic X growth-hacking thread (@Av1dlive)."
 ---
 
 # 7-Step High-Signal X Article Workflow

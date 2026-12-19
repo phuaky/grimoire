@@ -24,6 +24,8 @@ source: "@Voxyz_ai"
 source_url: "https://x.com/Voxyz_ai/status/2120622599717732424"
 tweet_id: "2120622599717732424"
 added: "2026-11-28"
+archived: true
+archive_reason: "Low-signal repost (@Voxyz_ai); superseded by Fable Anti-Slop UI Rebuild."
 ---
 
 # Senior Product Designer Full UI/UX Audit

@@ -15,7 +15,7 @@ power: high-leverage
 encounters: ["cut-bloat","burn-tokens"]
 model_int: frontier
 requires: ["git-history"]
-combos: ["messy-repo-deep-rip","could-this-be-simpler"]
+combos: ["currier-speed-magic-words-audit","could-this-be-simpler"]
 purpose: "Break sunk-cost pride in your own repo, product, or business by having the agent play a corporate raider who just bought it at a fire sale: write the hit piece on the past, then the day-one turnaround list."
 when_to_use: "Yearly or quarterly, or when a system you are proud of just does not work anymore and every review comes back polite."
 best_for: ["old-repos","strategy-review","sunk-cost","annual-reset"]
@@ -24,13 +24,14 @@ source: "@tobi (via @davidsenra)"
 source_url: "https://www.youtube.com/watch?v=ZSM2uFnJ5bs&t=3988"
 tweet_id: ""
 added: "2026-12-15"
+variables: [{"name":"target_scope","label":"Target Repo, Product, or Business","default":"this repository and product"}]
 ---
 
 # Corporate Raider Day-One Hit Piece
 
 ## Prompt
 
-Play corporate raider. This [repo / product / business] went bankrupt and you bought it on a fire sale. Previous management (me) was crazy. You are marching in on day one, and we need to turn this place around.
+Play corporate raider. This {{target_scope}} went bankrupt and you bought it on a fire sale. Previous management (me) was crazy. You are marching in on day one, and we need to turn this place around.
 
 Read the code, docs, git history, metrics and plans you can find. Then:
 

@@ -15,7 +15,7 @@ power: breakthrough
 encounters: ["burn-tokens"]
 model_int: frontier
 requires: ["git-history","session-logs"]
-combos: ["reverse-ambitious-prompt","could-this-be-simpler"]
+combos: ["corporate-raider-hit-piece","could-this-be-simpler"]
 purpose: "Audit your repos, commit velocity, deal logs, and offer copy against James Currier's (NFX) 8-day speed bar, zero-market-risk borrowing, upstream magic words, and startup-theater traps."
 when_to_use: "When shipping feels too slow, work drifts into safe internal tidy-ups instead of customer contact, or offer positioning fails to unlock immediate buyer action."
 best_for: ["active-repos","strategy","personal-os","weekly-review"]

@@ -24,6 +24,8 @@ source: "@AlexFinn"
 source_url: "https://x.com/AlexFinn/status/2126158673659470254"
 tweet_id: "2126158673659470254"
 added: "2026-11-28"
+archived: true
+archive_reason: "Weaker cousin of Tobi & DHH Ambitious Prompting Audit (@AlexFinn)."
 ---
 
 # Reverse Ambitious Prompt (Uncover Unknown Unknowns)

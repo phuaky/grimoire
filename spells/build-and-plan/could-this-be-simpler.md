@@ -15,7 +15,7 @@ power: high-leverage
 encounters: ["cut-bloat","fix-ui"]
 model_int: any
 requires: ["none"]
-combos: ["messy-repo-deep-rip"]
+combos: ["corporate-raider-hit-piece"]
 purpose: "Force a second pass that cuts unnecessary abstractions, layers, config, or edge-case bloat after any plan or implementation."
 when_to_use: "Right after an agent finishes a plan, PR, architecture proposal, or UI draft that feels heavier than the problem."
 best_for: ["any-project","code-review","planning","docs"]

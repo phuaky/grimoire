@@ -25,6 +25,8 @@ source: "@Voxyz_ai"
 source_url: "https://x.com/Voxyz_ai/status/2125302499548750250"
 tweet_id: "2125302499548750250"
 added: "2026-11-28"
+archived: true
+archive_reason: "Niche checklist repost (@Voxyz_ai); low daily signal."
 ---
 
 # MCP Safety, Elicitation & Async Tasks Audit

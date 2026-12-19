@@ -15,7 +15,7 @@ power: high-leverage
 encounters: ["tune-harness"]
 model_int: any
 requires: ["agent-docs"]
-combos: ["chief-of-staff-bootstrap","prompt-antipattern-audit"]
+combos: ["chief-of-staff-bootstrap","claudemd-session-friction-pruner"]
 purpose: "Make Claude/Codex read your company brain and personal brain before every task and explicitly quote any contradiction before acting or editing."
 when_to_use: "When setting up a new agent workspace or project instructions that must stay consistent with your company and personal knowledge base."
 best_for: ["agent-setup","custom-instructions"]
@@ -24,6 +24,8 @@ source: "@coreyganim"
 source_url: "https://x.com/coreyganim/status/2109989049305842150"
 tweet_id: "2109989049305842150"
 added: "2026-11-28"
+archived: true
+archive_reason: "Generic personal-notes boilerplate; superseded by native Grounding workflow."
 ---
 
 # Second-Brain Grounding & Conflict-Flagging Instructions
